@@ -82,17 +82,17 @@ export default function WishlistPage() {
                         </p>
 
                         <div className="grid grid-cols-2 gap-4">
-                            {items.map((item) => (
+                            {items.map((item, idx) => (
                                 <Link
                                     href={`/product/${item.id}`}
-                                    key={item.id}
+                                    key={item.id || idx}
                                     className="bg-white rounded-3xl overflow-hidden shadow-sm border border-slate-100 flex flex-col group block"
                                 >
                                     {/* Image */}
                                     <div className="relative aspect-square overflow-hidden bg-slate-100">
                                         <Image
-                                            src={item.image}
-                                            alt={item.name}
+                                            src={item.image || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop"}
+                                            alt={item.name || "Product"}
                                             fill
                                             sizes="(max-width: 640px) 50vw, 25vw"
                                             className="object-cover group-hover:scale-105 transition-transform duration-500"
@@ -121,7 +121,7 @@ export default function WishlistPage() {
                                         </div>
 
                                         <div className="flex items-center justify-between mt-auto">
-                                            <p className="text-sm font-extrabold text-slate-900">${item.price.toFixed(2)}</p>
+                                            <p className="text-sm font-extrabold text-slate-900">₹{item.price.toFixed(2)}</p>
                                             {/* Quick Add */}
                                             <button
                                                 onClick={(e) => {

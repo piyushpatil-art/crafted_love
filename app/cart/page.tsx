@@ -70,7 +70,7 @@ export default function CartPage() {
                             >
                                 {/* Image */}
                                 <div className="w-16 h-16 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 relative">
-                                    <Image src={item.image} alt={item.name} fill className="object-cover" sizes="64px" />
+                                    <Image src={item.image || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop"} alt={item.name || "Item"} fill className="object-cover" sizes="64px" />
                                 </div>
 
                                 {/* Info */}
@@ -107,7 +107,7 @@ export default function CartPage() {
                                         <Trash2 size={16} />
                                     </button>
                                     <p className="text-base font-extrabold text-slate-900">
-                                        ${(item.price * item.quantity).toFixed(2)}
+                                        ₹{(item.price * item.quantity).toFixed(2)}
                                     </p>
                                 </div>
                             </div>
@@ -126,7 +126,7 @@ export default function CartPage() {
                         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 flex flex-col gap-3">
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-slate-500">Subtotal</span>
-                                <span className="text-sm font-bold text-slate-800">${subtotal.toFixed(2)}</span>
+                                <span className="text-sm font-bold text-slate-800">₹{subtotal.toFixed(2)}</span>
                             </div>
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-slate-500">Shipping</span>
@@ -134,11 +134,11 @@ export default function CartPage() {
                             </div>
                             <div className="flex justify-between items-center">
                                 <span className="text-sm text-slate-500">Tax</span>
-                                <span className="text-sm font-bold text-slate-800">${tax.toFixed(2)}</span>
+                                <span className="text-sm font-bold text-slate-800">₹{tax.toFixed(2)}</span>
                             </div>
                             <div className="border-t border-slate-100 pt-3 flex justify-between items-center">
                                 <span className="text-base font-extrabold text-slate-900">Total Order</span>
-                                <span className="text-base font-extrabold text-[#f15286]">${total.toFixed(2)}</span>
+                                <span className="text-base font-extrabold text-[#f15286]">₹{total.toFixed(2)}</span>
                             </div>
                         </div>
 

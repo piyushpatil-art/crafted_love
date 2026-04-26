@@ -14,3 +14,27 @@ export async function GET() {
         return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
     }
 }
+
+export async function POST(req: Request) {
+    try {
+        await dbConnect();
+        const data = await req.json();
+
+        // Ensure a unique slug is generated if not provided
+        const slug = data.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-' + Date.now();
+
+        const product = await Product.create({
+            name: data.name,
+            slug: slug,
+            description: data.description,
+            price: Number(data.price),
+            stock: Number(data.stock),
+            category: data.category,
+            images: data.images || [],
+        });
+
+        return NextResponse.json({ success: true, product });
+    } catch (error: any) {
+        return NextResponse.json({ error: "Failed to create product", details: error.message }, { status: 500 });
+    }
+}

@@ -57,9 +57,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     callbacks: {
         ...authConfig.callbacks,
         async jwt({ token, user, trigger, session }) {
-            if (user) {
-                token.id = user.id;
-                token.role = (user as { role?: string }).role || "user";
+            if (user && user.email) {
+                await dbConnect();
+                // We always fetch the latest role from the database during token generation
+                // This ensures Google OAuth logins and manual DB edits sync properly when logging back in
+                const dbUser = await User.findOne({ email: user.email }).select("role _id");
+                
+                if (dbUser) {
+                    token.id = dbUser._id.toString();
+                    token.role = dbUser.role || "user";
+                } else {
+                    token.id = user.id;
+                    token.role = (user as { role?: string }).role || "user";
+                }
+
                 token.name = user.name;
                 token.email = user.email;
                 token.picture = user.image;
@@ -70,16 +81,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             }
             return token;
         },
-        async session({ session, token }) {
-            if (session.user) {
-                session.user.id = token.id as string;
-                (session.user as { role?: string }).role = token.role as string;
-                session.user.name = token.name;
-                session.user.email = token.email as string;
-                session.user.image = token.picture as string;
-            }
-            return session;
-        },
+
         async signIn({ user, account }) {
             if (account?.provider === "google" && user.email) {
                 await dbConnect();

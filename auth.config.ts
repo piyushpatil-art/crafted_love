@@ -33,10 +33,12 @@ export default {
         authorized({ auth, request: { nextUrl } }) {
             const isLoggedIn = !!auth?.user;
 
-            const protectedPaths = ["/cart", "/checkout", "/wishlist", "/orders", "/admin"];
+            const protectedPaths = ["/cart", "/checkout", "/wishlist", "/orders"];
             const isProtected = protectedPaths.some((path) =>
                 nextUrl.pathname.startsWith(path)
             );
+
+            const isAdminPath = nextUrl.pathname.startsWith("/admin");
 
             const authPaths = ["/login", "/signup"];
             const isAuthPage = authPaths.some((path) =>
@@ -48,6 +50,19 @@ export default {
                 return Response.redirect(new URL("/", nextUrl));
             }
 
+            // Strict Role-Based Admin Protection
+            if (isAdminPath) {
+                const userRole = (auth?.user as { role?: string })?.role;
+                if (!isLoggedIn) {
+                    const loginUrl = new URL("/login", nextUrl);
+                    loginUrl.searchParams.set("callbackUrl", nextUrl.pathname);
+                    return Response.redirect(loginUrl);
+                }
+                if (userRole !== "admin") {
+                    return Response.redirect(new URL("/", nextUrl));
+                }
+            }
+
             // Redirect unauthenticated users to login for protected routes
             if (isProtected && !isLoggedIn) {
                 const loginUrl = new URL("/login", nextUrl);
@@ -56,6 +71,16 @@ export default {
             }
 
             return true;
+        },
+        session({ session, token }) {
+            if (session.user) {
+                session.user.id = token.id as string;
+                (session.user as { role?: string }).role = token.role as string;
+                session.user.name = token.name;
+                session.user.email = token.email as string;
+                session.user.image = token.picture as string;
+            }
+            return session;
         },
     },
 } satisfies NextAuthConfig;

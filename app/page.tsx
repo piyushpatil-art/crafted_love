@@ -13,8 +13,10 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
 
   const { items: cartItems } = useCart();
-  const { isWishlisted, toggleItem: toggleWishlist } = useWishlist();
+  const { isWishlisted, toggleItem: toggleWishlist, items: wishlistItemsList } = useWishlist();
   const { addToast } = useToast();
+
+  const wishlistItems = wishlistItemsList.length;
 
   useEffect(() => {
     fetch("/api/products")
@@ -42,8 +44,15 @@ export default function Home() {
           </Link>
 
           <div className="flex items-center gap-4 sm:gap-6 lg:gap-8">
-            <Link href="/wishlist" className="flex flex-col items-center gap-1 text-slate-500 hover:text-[#f15286] transition-colors">
-              <Heart size={20} strokeWidth={1.8} />
+            <Link href="/wishlist" className="flex flex-col items-center gap-1 text-slate-500 hover:text-[#f15286] transition-colors relative">
+              <div className="relative">
+                <Heart size={20} strokeWidth={1.8} />
+                {wishlistItems > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 bg-[#f15286] text-white text-[9px] font-bold w-4 h-4 flex items-center justify-center rounded-full animate-in zoom-in">
+                    {wishlistItems}
+                  </span>
+                )}
+              </div>
               <span className="text-[9px] font-bold uppercase tracking-widest hidden sm:block">Wishlist</span>
             </Link>
             <Link href="/cart" className="flex flex-col items-center gap-1 text-slate-500 hover:text-[#f15286] transition-colors relative">
@@ -111,7 +120,7 @@ export default function Home() {
                 <h3 className="font-extrabold text-slate-800 text-sm">Rose Gold Bloom</h3>
                 <p className="text-[10px] text-slate-400 font-medium tracking-wide">Limited Edition Pendant</p>
               </div>
-              <p className="text-[#f15286] font-extrabold text-sm">$249.00</p>
+              <p className="text-[#f15286] font-extrabold text-sm">₹249.00</p>
             </div>
           </div>
         </div>
@@ -235,7 +244,7 @@ export default function Home() {
                     </div>
                   </div>
                   <h3 className="font-extrabold text-lg text-slate-900 group-hover:text-[#f15286] transition-colors line-clamp-1">{product.name}</h3>
-                  <p className="font-bold text-slate-500">${(product.price || 0).toFixed(2)}</p>
+                  <p className="font-bold text-slate-500">₹{(product.price || 0).toFixed(2)}</p>
                 </Link>
                 
               </div>

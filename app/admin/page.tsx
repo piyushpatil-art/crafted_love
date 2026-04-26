@@ -1,182 +1,106 @@
-'use client';
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+import dbConnect from "@/lib/mongodb";
+import Product from "@/models/Product";
+import Order from "@/models/Order";
+import Link from "next/link";
+import { PackagePlus, BarChart3, Box, ArrowLeft, ArrowRight, Settings } from "lucide-react";
+import BackButton from "@/components/BackButton";
 
-import { useState, useEffect } from 'react';
-import { useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import ProductForm from '@/components/ProductForm';
+export const dynamic = "force-dynamic";
 
-export default function AdminDashboard() {
-  const { data: session, status } = useSession();
-  const router = useRouter();
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [products, setProducts] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-
-  useEffect(() => {
-    if (status === 'unauthenticated') {
-      router.push('/login');
-    } else if (status === 'authenticated') {
-      if (session?.user?.role === 'admin') {
-        setIsAdmin(true);
-        fetchProducts();
-      } else {
-        // Redirect non-admin users
-        router.push('/');
-      }
+export default async function AdminDashboard() {
+    const session = await auth();
+    // Safety check fallback (Middleware should already handle this)
+    if (!session?.user || (session.user as any).role !== "admin") {
+        redirect("/");
     }
-  }, [session, status, router]);
 
-  const fetchProducts = async () => {
-    try {
-      const res = await fetch('/api/products');
-      const data = await res.json();
-      setProducts(data);
-    } catch (error) {
-      console.error('Failed to fetch products:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
+    await dbConnect();
 
-  if (status === 'loading' || loading) {
+    // Fetch quick stats
+    const totalProducts = await Product.countDocuments();
+    const totalOrders = await Order.countDocuments();
+    
+    // Sum revenue from delivered/processing orders
+    const orders = await Order.find({ status: { $ne: "Cancelled" } });
+    const revenue = orders.reduce((sum, order) => sum + (order.totalAmount || 0), 0);
+
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="text-4xl mb-4">💎</div>
-          <p className="text-gray-600">Loading dashboard...</p>
+        <div className="min-h-screen bg-[#faf9f9] font-sans text-slate-800 pb-20">
+            {/* Header */}
+            <header className="bg-slate-900 sticky top-0 z-50 shadow-md border-b border-slate-800 text-white">
+                <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
+                    <BackButton />
+                    <h1 className="text-base font-bold tracking-tight">
+                        Admin Portal
+                    </h1>
+                    <button className="p-2 rounded-full hover:bg-slate-800 transition-colors">
+                        <Settings size={20} strokeWidth={1.8} />
+                    </button>
+                </div>
+            </header>
+
+            <main className="max-w-md mx-auto px-4 pt-6">
+                <div className="mb-6 flex items-center justify-between">
+                    <div>
+                        <h2 className="text-2xl font-black text-slate-900 tracking-tight leading-tight">Welcome, {session.user.name?.split(" ")[0]}</h2>
+                        <p className="text-slate-500 text-xs font-medium uppercase tracking-widest mt-1 mt-1">Store Overview</p>
+                    </div>
+                    <div className="w-12 h-12 bg-[#fdebf0] rounded-2xl flex items-center justify-center text-[#f15286]">
+                        <BarChart3 size={24} strokeWidth={2} />
+                    </div>
+                </div>
+
+                {/* Stat Grid */}
+                <div className="grid grid-cols-2 gap-3 mb-6">
+                    <div className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-center">
+                        <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-2">Total Revenue</p>
+                        <p className="text-xl font-bold text-emerald-500">₹{revenue.toLocaleString()}</p>
+                    </div>
+                    <div className="space-y-3">
+                        <div className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-center flex-1">
+                            <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Products</p>
+                            <p className="text-lg font-black text-slate-800">{totalProducts}</p>
+                        </div>
+                        <div className="bg-white p-4 rounded-3xl shadow-sm border border-slate-100 flex flex-col justify-center flex-1">
+                            <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider mb-1">Orders</p>
+                            <p className="text-lg font-black text-slate-800">{totalOrders}</p>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Actions */}
+                <section className="bg-white p-5 rounded-3xl shadow-sm border border-slate-100 mb-6">
+                    <h3 className="text-sm font-extrabold text-slate-800 mb-4 uppercase tracking-wider">Quick Actions</h3>
+                    
+                    <Link href="/admin/add-product" className="flex items-center justify-between bg-slate-900 text-white p-4 rounded-2xl group hover:bg-slate-800 transition-colors mb-3">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center">
+                                <PackagePlus size={20} strokeWidth={2} />
+                            </div>
+                            <div>
+                                <p className="font-bold text-sm">Add New Product</p>
+                                <p className="text-[10px] text-slate-400">Expand your store catalog</p>
+                            </div>
+                        </div>
+                        <ArrowRight size={20} className="text-slate-400 group-hover:text-white transition-colors" />
+                    </Link>
+
+                    <Link href="/admin/manage" className="flex items-center justify-between border border-slate-200 p-4 rounded-2xl group hover:bg-slate-50 transition-colors">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-[#fdebf0] flex items-center justify-center text-[#f15286]">
+                                <Box size={20} strokeWidth={2} />
+                            </div>
+                            <div>
+                                <p className="font-bold text-sm text-slate-800">Manage Inventory</p>
+                                <p className="text-[10px] text-slate-500">Edit products and stock</p>
+                            </div>
+                        </div>
+                        <ArrowRight size={20} className="text-slate-300 group-hover:text-[#f15286] transition-colors" />
+                    </Link>
+                </section>
+            </main>
         </div>
-      </div>
     );
-  }
-
-  if (!isAdmin) {
-    return null;
-  }
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
-              <p className="text-gray-600 text-sm mt-1">Manage CraftedLove Products</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <div className="text-right">
-                <p className="text-sm font-semibold text-gray-800">{session?.user?.name}</p>
-                <p className="text-xs text-pink-500 font-medium">👑 Admin</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Add Product Button */}
-        <div className="mb-8">
-          <button
-            onClick={() => setShowForm(!showForm)}
-            className="bg-pink-500 hover:bg-pink-600 text-white font-bold py-3 px-6 rounded-lg transition"
-          >
-            {showForm ? '❌ Cancel' : '➕ Add New Product'}
-          </button>
-        </div>
-
-        {/* Product Form */}
-        {showForm && (
-          <div className="bg-white rounded-lg shadow-md p-8 mb-8 border-2 border-pink-100">
-            <h2 className="text-2xl font-bold text-gray-800 mb-6">Add New Product</h2>
-            <ProductForm
-              onSuccess={() => {
-                setShowForm(false);
-                fetchProducts();
-              }}
-            />
-          </div>
-        )}
-
-        {/* Products List */}
-        <div className="bg-white rounded-lg shadow-md overflow-hidden">
-          <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
-            <h2 className="text-2xl font-bold text-gray-800">
-              Your Products ({products.length})
-            </h2>
-          </div>
-
-          {products.length === 0 ? (
-            <div className="p-12 text-center">
-              <p className="text-gray-500 text-lg">No products yet. Create your first one! 🎉</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead className="bg-gray-100 border-b border-gray-200">
-                  <tr>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
-                      Product Name
-                    </th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
-                      Price
-                    </th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
-                      Category
-                    </th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
-                      Stock
-                    </th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-gray-700">
-                      Rating
-                    </th>
-                    <th className="px-6 py-3 text-center text-sm font-semibold text-gray-700">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-gray-200">
-                  {products.map((product: any) => (
-                    <tr key={product._id} className="hover:bg-gray-50 transition">
-                      <td className="px-6 py-4 text-sm font-medium text-gray-800">
-                        {product.name}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        ${product.price.toFixed(2)}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">{product.category}</td>
-                      <td className="px-6 py-4 text-sm">
-                        <span
-                          className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                            product.stock > 10
-                              ? 'bg-green-100 text-green-800'
-                              : product.stock > 0
-                              ? 'bg-yellow-100 text-yellow-800'
-                              : 'bg-red-100 text-red-800'
-                          }`}
-                        >
-                          {product.stock} units
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-gray-600">
-                        ⭐ {product.averageRating || 0} ({product.reviewCount || 0})
-                      </td>
-                      <td className="px-6 py-4 text-center text-sm">
-                        <button className="text-blue-500 hover:text-blue-700 font-semibold mr-4">
-                          Edit
-                        </button>
-                        <button className="text-red-500 hover:text-red-700 font-semibold">
-                          Delete
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
-  );
 }

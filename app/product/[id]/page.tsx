@@ -95,7 +95,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             name: product.name,
             finish: product.finishes && product.finishes.length > 0 ? product.finishes[selectedFinish].name : "Standard",
             price: product.price,
-            image: product.images[currentImage],
+            image: product.images?.[currentImage] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop",
         });
         addToast(`Added ${product.name} to cart!`);
     };
@@ -192,7 +192,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                                 name: product.name,
                                 category: product.category || "Designer",
                                 price: product.price,
-                                image: product.images?.[0] || "",
+                                image: product.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop",
                                 rating: product.averageRating || 0,
                             })}
                             className={`p-2 rounded-full transition-all ${wishlisted
@@ -220,11 +220,11 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                         </div>
                         <div className="text-right">
                             <p className="text-2xl font-extrabold text-slate-900">
-                                ${(product.price || 0).toFixed(2)}
+                                ₹{(product.price || 0).toFixed(2)}
                             </p>
                             {product.freeShippingOver && (
                                 <p className="text-xs text-[#f15286] font-medium mt-0.5">
-                                    Free shipping on orders over ${product.freeShippingOver}
+                                    Free shipping on orders over ₹{product.freeShippingOver}
                                 </p>
                             )}
                         </div>
@@ -379,7 +379,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                 <div className="max-w-2xl mx-auto flex items-center gap-4">
                     <div>
                         <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Price</p>
-                        <p className="text-xl font-extrabold text-slate-900">${(product.price || 0).toFixed(2)}</p>
+                        <p className="text-xl font-extrabold text-slate-900">₹{(product.price || 0).toFixed(2)}</p>
                     </div>
                     <button
                         onClick={handleAddToCart}
