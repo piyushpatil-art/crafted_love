@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -28,6 +29,20 @@ const ACCOUNT_SETTINGS = [
 export default function ProfilePage() {
     const router = useRouter();
     const { data: session, status } = useSession();
+    const [latestOrder, setLatestOrder] = useState<any>(null);
+
+    useEffect(() => {
+        if (status === "authenticated") {
+            fetch("/api/orders?limit=1")
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.length > 0 && !data.error) {
+                        setLatestOrder(data[0]);
+                    }
+                })
+                .catch(console.error);
+        }
+    }, [status]);
 
     return (
         <div className="min-h-screen bg-[#faf9f9] font-sans text-slate-800 pb-28">
@@ -119,7 +134,7 @@ export default function ProfilePage() {
                             </div>
                         </div>
 
-                        {/* Recent Purchase Placeholder */}
+                        {latestOrder && (
                         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 mb-5">
                             <div className="flex items-center justify-between mb-4">
                                 <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Recent Purchase</h3>
@@ -128,28 +143,28 @@ export default function ProfilePage() {
                                 </Link>
                             </div>
 
-                            {/* Simulated static data for now, since we haven't built order fetching yet */}
                             <div className="flex items-center gap-4">
                                 <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 relative">
                                     <Image
-                                        src="https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop"
-                                        alt="Rose Gold Petal Necklace"
+                                        src={latestOrder.items?.[0]?.product?.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200"}
+                                        alt={latestOrder.items?.[0]?.product?.name || "Jewelry"}
                                         fill
                                         sizes="56px"
                                         className="object-cover"
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-bold text-slate-800 truncate">Rose Gold Petal Necklace</p>
-                                    <p className="text-xs text-slate-400 mt-0.5">
-                                        #OL-3291 • Delivered Oct 12
+                                    <p className="text-sm font-bold text-slate-800 truncate">{latestOrder.items?.[0]?.product?.name || "Boutique Item"}</p>
+                                    <p className="text-[10px] uppercase font-bold tracking-widest text-[#f15286] mt-0.5">
+                                        {latestOrder.status || "Processing"}
                                     </p>
-                                    <Link href="/orders" className="mt-2 inline-block bg-[#f15286] text-white text-[11px] font-bold px-4 py-1.5 rounded-xl hover:bg-[#d83f70] transition-colors flex items-center justify-center w-fit">
+                                    <Link href="/orders" className="mt-2 inline-block bg-slate-100 text-slate-700 text-[11px] font-bold px-4 py-1.5 rounded-xl hover:bg-slate-200 transition-colors flex items-center justify-center w-fit">
                                         View Order
                                     </Link>
                                 </div>
                             </div>
                         </div>
+                        )}
 
                         {/* Account & Settings */}
                         <div className="bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden mb-5">

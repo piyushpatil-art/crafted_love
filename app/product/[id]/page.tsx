@@ -100,6 +100,12 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
         addToast(`Added ${product.name} to cart!`);
     };
 
+    const handleBuyNow = () => {
+        if (!product) return;
+        handleAddToCart();
+        router.push("/cart");
+    };
+
     if (loading) {
         return (
             <div className="min-h-screen bg-[#faf9f9] flex flex-col items-center justify-center">
@@ -381,13 +387,21 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                         <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Price</p>
                         <p className="text-xl font-extrabold text-slate-900">₹{(product.price || 0).toFixed(2)}</p>
                     </div>
-                    <button
-                        onClick={handleAddToCart}
-                        className="flex-1 flex items-center justify-center gap-2 font-bold py-4 rounded-2xl text-white transition-all duration-300 shadow-lg bg-[#f15286] hover:bg-[#d83f70] hover:shadow-xl hover:-translate-y-0.5"
-                    >
-                        <ShoppingBag size={20} strokeWidth={2.5} />
-                        Add to Cart
-                    </button>
+                    <div className="flex-1 flex items-center gap-2">
+                        <button
+                            onClick={handleAddToCart}
+                            className="flex-1 flex items-center justify-center gap-1.5 font-bold py-4 rounded-2xl text-[#f15286] bg-[#fdebf0] transition-colors hover:bg-[#fbdde6]"
+                        >
+                            <ShoppingBag size={18} strokeWidth={2.5} />
+                            Add to Cart
+                        </button>
+                        <button
+                            onClick={handleBuyNow}
+                            className="flex-1 flex items-center justify-center font-bold py-4 rounded-2xl text-white transition-all shadow-lg bg-[#f15286] hover:bg-[#d83f70] hover:shadow-xl hover:-translate-y-0.5"
+                        >
+                            Buy Now
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>

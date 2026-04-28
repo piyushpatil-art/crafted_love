@@ -31,6 +31,7 @@ export async function POST(req: Request) {
             stock: Number(data.stock),
             category: data.category,
             images: data.images || [],
+            isFeaturedHero: data.isFeaturedHero || false,
         });
 
         return NextResponse.json({ success: true, product });

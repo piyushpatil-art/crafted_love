@@ -20,6 +20,7 @@ export default function AddProductPage() {
         stock: "",
         description: "",
         imageFile: null as File | null,
+        isFeaturedHero: false,
     });
 
     if (status === "unauthenticated") {
@@ -76,6 +77,7 @@ export default function AddProductPage() {
                     category: formData.category,
                     description: formData.description,
                     images: [imageUrl],
+                    isFeaturedHero: formData.isFeaturedHero,
                 }),
             });
 
@@ -229,6 +231,22 @@ export default function AddProductPage() {
                                 className="w-full bg-slate-50 border border-slate-100 rounded-xl py-3 px-4 text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#f15286]/20 focus:border-[#f15286]"
                                 placeholder="Describe the materials, inspiration, and craftsmanship..."
                             />
+                        </div>
+
+                        <div>
+                            <label className="flex items-center gap-3 p-4 border border-slate-100 rounded-xl bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors">
+                                <input 
+                                    type="checkbox" 
+                                    name="isFeaturedHero"
+                                    checked={formData.isFeaturedHero}
+                                    onChange={(e) => setFormData({ ...formData, isFeaturedHero: e.target.checked })}
+                                    className="w-5 h-5 rounded text-[#f15286] focus:ring-[#f15286] border-slate-300 pointer-events-auto"
+                                />
+                                <div>
+                                    <p className="text-sm font-bold text-slate-800">Feature in Hero Section</p>
+                                    <p className="text-xs text-slate-500">Showcase this piece at the very top of the homepage.</p>
+                                </div>
+                            </label>
                         </div>
                     </div>
 

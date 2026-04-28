@@ -28,6 +28,7 @@ export interface IProduct extends Document {
     };
     customizable: boolean;
     tags: string[];
+    isFeaturedHero?: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -99,6 +100,10 @@ const ProductSchema = new Schema<IProduct>(
         tags: {
             type: [String],
             default: [],
+        },
+        isFeaturedHero: {
+            type: Boolean,
+            default: false,
         },
     },
     {
