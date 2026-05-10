@@ -1,7 +1,7 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IOrderItem {
-    productId: mongoose.Types.ObjectId;
+    productId: string;
     name: string;
     image: string;
     price: number;
@@ -39,7 +39,7 @@ const OrderSchema = new Schema<IOrder>(
         },
         items: [
             {
-                productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
+                productId: { type: String, required: true },
                 name: { type: String, required: true },
                 image: { type: String },
                 price: { type: Number, required: true },
@@ -75,7 +75,7 @@ const OrderSchema = new Schema<IOrder>(
     }
 );
 
-const Order: Model<IOrder> =
-    mongoose.models.Order || mongoose.model<IOrder>("Order", OrderSchema);
+delete mongoose.models.Order;
+const Order: Model<IOrder> = mongoose.model<IOrder>("Order", OrderSchema);
 
 export default Order;

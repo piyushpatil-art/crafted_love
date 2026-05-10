@@ -103,7 +103,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
     const handleBuyNow = () => {
         if (!product) return;
         handleAddToCart();
-        router.push("/cart");
+        router.push("/checkout");
     };
 
     if (loading) {
@@ -381,23 +381,23 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             </div>
 
             {/* ── STICKY ADD TO CART BAR ── */}
-            <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-4 py-4 z-50">
-                <div className="max-w-2xl mx-auto flex items-center gap-4">
-                    <div>
+            <div className="fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-slate-100 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] px-3 py-3 z-50">
+                <div className="max-w-2xl mx-auto flex items-center gap-2 sm:gap-4">
+                    <div className="min-w-[70px]">
                         <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Price</p>
-                        <p className="text-xl font-extrabold text-slate-900">₹{(product.price || 0).toFixed(2)}</p>
+                        <p className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">₹{(product.price || 0).toFixed(2)}</p>
                     </div>
-                    <div className="flex-1 flex items-center gap-2">
+                    <div className="flex-1 flex items-center gap-1.5 sm:gap-2">
                         <button
                             onClick={handleAddToCart}
-                            className="flex-1 flex items-center justify-center gap-1.5 font-bold py-4 rounded-2xl text-[#f15286] bg-[#fdebf0] transition-colors hover:bg-[#fbdde6]"
+                            className="flex-1 flex items-center justify-center gap-1 sm:gap-1.5 font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-[#f15286] bg-[#fdebf0] transition-colors hover:bg-[#fbdde6]"
                         >
-                            <ShoppingBag size={18} strokeWidth={2.5} />
-                            Add to Cart
+                            <ShoppingBag size={16} strokeWidth={2.5} className="sm:w-[18px] sm:h-[18px]" />
+                            <span className="truncate">Add to Cart</span>
                         </button>
                         <button
                             onClick={handleBuyNow}
-                            className="flex-1 flex items-center justify-center font-bold py-4 rounded-2xl text-white transition-all shadow-lg bg-[#f15286] hover:bg-[#d83f70] hover:shadow-xl hover:-translate-y-0.5"
+                            className="flex-1 flex items-center justify-center font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-white transition-all shadow-lg bg-[#f15286] hover:bg-[#d83f70] hover:shadow-xl hover:-translate-y-0.5 truncate"
                         >
                             Buy Now
                         </button>

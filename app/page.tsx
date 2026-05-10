@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "./context/CartContext";
@@ -12,6 +12,7 @@ export default function Home() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
+  const heroScrollRef = useRef<HTMLDivElement>(null);
 
   const { items: cartItems } = useCart();
   const { isWishlisted, toggleItem: toggleWishlist, items: wishlistItemsList } = useWishlist();
@@ -30,12 +31,17 @@ export default function Home() {
         console.error("Failed to fetch products:", err);
         setLoading(false);
       });
-
-    const heroTimer = setInterval(() => {
-        setCurrentHeroIndex((prev) => prev + 1);
-    }, 5000);
-    return () => clearInterval(heroTimer);
   }, []);
+
+  const handleHeroScroll = () => {
+      if (!heroScrollRef.current) return;
+      const scrollPosition = heroScrollRef.current.scrollLeft;
+      const itemWidth = heroScrollRef.current.offsetWidth;
+      const currentIndex = Math.round(scrollPosition / itemWidth);
+      if (currentIndex !== currentHeroIndex) {
+          setCurrentHeroIndex(currentIndex);
+      }
+  };
 
   const heroList = products.filter(p => p.isFeaturedHero);
   const displayHero = heroList.length > 0 ? heroList : (products.length > 0 ? [products[0]] : []);
@@ -86,13 +92,13 @@ export default function Home() {
       </header>
 
       {/* ── HERO SECTION ── */}
-      <section className="relative px-4 pt-12 pb-20 md:py-32 overflow-hidden flex flex-col items-center text-center">
+      <section className="relative px-4 pt-8 pb-10 md:py-16 overflow-hidden flex flex-col items-center text-center">
         <div className="absolute inset-0 z-0 opacity-40">
           <div className="absolute top-0 -left-1/4 w-[150%] h-[150%] bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-rose-100 via-transparent to-transparent"></div>
         </div>
         
         <div className="relative z-10 max-w-3xl">
-          <span className="inline-block text-[#f15286] font-bold text-xs tracking-[0.2em] uppercase bg-[#fdebf0] px-4 py-2 rounded-full mb-6">
+          <span className="inline-block text-[#f15286] font-bold text-xs tracking-[0.2em] uppercase bg-[#fdebf0] px-4 py-2 rounded-full mb-5">
             The Spring Collection
           </span>
           <h1 className="text-4xl sm:text-5xl md:text-7xl font-extrabold text-slate-900 mb-6 tracking-tight leading-[1.1]">
@@ -105,53 +111,38 @@ export default function Home() {
             <Link href="#featured" className="bg-[#f15286] text-white font-bold text-sm sm:text-base px-8 py-4 rounded-full hover:bg-[#d83f70] hover:shadow-xl hover:shadow-rose-500/20 transition-all active:scale-95">
               Explore Collection
             </Link>
-            <Link href="/about" className="text-slate-600 font-bold text-sm px-8 py-4 sm:text-base hover:text-slate-900 transition-colors">
+            <a href="https://www.instagram.com/crafted_love24?utm_source=ig_web_button_share_sheet&igsh=ZDNlZDc0MzIxNw==" target="_blank" rel="noopener noreferrer" className="text-slate-600 font-bold text-sm px-8 py-4 sm:text-base hover:text-slate-900 transition-colors">
               Our Story
-            </Link>
+            </a>
           </div>
         </div>
       </section>
 
       {/* ── DYNAMIC HIGHLIGHTED SECTION ── */}
-      <section className="px-4 py-8 flex flex-col items-center">
+      <section className="px-4 py-4 flex flex-col items-center">
         
-        {currentHeroProduct && (
-          <div className="w-full max-w-sm rounded-[32px] bg-gradient-to-br from-rose-200 to-rose-300 p-1 shadow-[0_20px_40px_-15px_rgba(241,82,134,0.3)] relative isolation-auto mb-16 overflow-visible">
-            {displayHero.length > 1 && (
-              <div className="absolute -left-4 top-1/2 -translate-y-1/2 z-20">
-                 <button onClick={() => setCurrentHeroIndex(prev => prev === 0 ? displayHero.length - 1 : prev - 1)} className="bg-white/90 p-2 rounded-full shadow-md text-slate-600 hover:text-[#f15286] transition-colors"><ChevronLeft size={18} /></button>
-              </div>
-            )}
-            {displayHero.length > 1 && (
-              <div className="absolute -right-4 top-1/2 -translate-y-1/2 z-20">
-                 <button onClick={() => setCurrentHeroIndex(prev => prev + 1)} className="bg-white/90 p-2 rounded-full shadow-md text-slate-600 hover:text-[#f15286] transition-colors"><ChevronRight size={18} /></button>
-              </div>
-            )}
-            
-            <Link href={`/product/${currentHeroProduct.slug}`} className="w-full rounded-[30px] overflow-hidden relative shadow-inner aspect-[4/5] flex items-end">
-              <Image 
-                  src={currentHeroProduct.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=800"} 
-                  alt={currentHeroProduct.name} 
-                  fill 
-                  className="object-cover transition-opacity duration-500 hover:scale-105" 
-              />
-              
-              <div className="relative z-10 bg-white/90 backdrop-blur-md rounded-2xl mx-4 mb-4 p-4 flex justify-between items-center w-full shadow-lg">
-                <div className="flex-1 pr-2 min-w-0">
-                  <h3 className="font-extrabold text-slate-800 text-sm truncate">{currentHeroProduct.name}</h3>
-                  <p className="text-[10px] text-slate-400 font-medium tracking-wide truncate">{currentHeroProduct.category} Collection</p>
-                </div>
-                <p className="text-[#f15286] font-extrabold text-sm whitespace-nowrap">₹{(currentHeroProduct.price || 0).toFixed(2)}</p>
-              </div>
-            </Link>
-
-            {displayHero.length > 1 && (
-              <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5">
-                {displayHero.map((_, i) => (
-                  <div key={i} className={`h-1.5 rounded-full transition-all ${i === safeHeroIndex ? "w-6 bg-[#f15286]" : "w-1.5 bg-slate-300"}`} />
-                ))}
-              </div>
-            )}
+        {displayHero.length > 0 && (
+          <div className="w-full max-w-sm rounded-[32px] bg-gradient-to-br from-rose-200 to-rose-300 p-1 shadow-[0_20px_40px_-15px_rgba(241,82,134,0.3)] relative isolation-auto mb-8 overflow-hidden">
+            <div 
+               ref={heroScrollRef} 
+               onScroll={handleHeroScroll}
+               className="flex overflow-x-auto snap-x snap-mandatory flex-nowrap hide-scrollbar rounded-[30px] w-full shadow-inner aspect-[4/5] relative"
+            >
+               {displayHero.map((product) => (
+                 <Link 
+                   key={product._id || product.slug} 
+                   href={`/product/${product.slug}`} 
+                   className="w-full h-full flex-shrink-0 snap-center relative"
+                 >
+                   <Image 
+                       src={product.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=800"} 
+                       alt={product.name} 
+                       fill 
+                       className="object-cover" 
+                   />
+                 </Link>
+               ))}
+            </div>
           </div>
         )}
         {/* 4 Perks Grid */}

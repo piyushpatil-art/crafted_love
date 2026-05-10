@@ -18,7 +18,7 @@ export async function GET(req: Request) {
 
         await dbConnect();
         
-        let query = Order.find({ userId: session.user.id }).sort({ createdAt: -1 }).populate("items.product");
+        let query = Order.find({ userId: session.user.id }).sort({ createdAt: -1 });
         
         if (limit > 0) {
             query = query.limit(limit);
