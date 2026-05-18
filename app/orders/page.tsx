@@ -18,10 +18,8 @@ export default async function OrdersPage() {
     await dbConnect();
     
     // Fetch orders for the logged-in user
-    // We populate the product details to get names and images
     const rawOrders = await Order.find({ userId: session.user.id })
-        .sort({ createdAt: -1 })
-        .populate("items.product");
+        .sort({ createdAt: -1 });
     
     const orders = JSON.parse(JSON.stringify(rawOrders));
 
@@ -83,7 +81,7 @@ export default async function OrdersPage() {
                                         <div key={idx} className="flex gap-3 items-center">
                                             <div className="w-14 h-14 rounded-xl bg-slate-100 overflow-hidden relative border border-slate-50">
                                                 <Image 
-                                                    src={item.product?.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop"} 
+                                                    src={item.image || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200&auto=format&fit=crop"} 
                                                     alt="Product Image"
                                                     fill
                                                     className="object-cover"
@@ -91,7 +89,7 @@ export default async function OrdersPage() {
                                             </div>
                                             <div className="flex-1">
                                                 <h4 className="font-bold text-sm text-slate-800 line-clamp-1">
-                                                    {item.product?.name || "Premium Jewelry"}
+                                                    {item.name || "Premium Jewelry"}
                                                 </h4>
                                                 <p className="text-xs text-slate-400 mt-0.5">Qty: {item.quantity}</p>
                                             </div>

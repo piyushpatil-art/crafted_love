@@ -84,7 +84,7 @@ export default function CheckoutPage() {
 
             // 2. Open Razorpay Gateway
             const options = {
-                key: "rzp_test_SkrhyhbbxALovz", // Hardcoded client public key
+                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, // Use environment variable
                 amount: intentData.amount,
                 currency: intentData.currency,
                 name: "Crafted Love",

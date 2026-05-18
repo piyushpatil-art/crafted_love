@@ -1,18 +1,17 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useCart } from "./context/CartContext";
 import { useWishlist } from "./context/WishlistContext";
 import { useToast } from "./context/ToastContext";
-import { ShoppingBag, Heart, User, Search, Star, ArrowRight, Share2, AtSign, ChevronLeft, ChevronRight } from "lucide-react";
+import { ShoppingBag, Heart, User, Search, Star, ArrowRight, Share2, AtSign } from "lucide-react";
+import HeroCarousel from "@/components/HeroCarousel";
 
 export default function Home() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
-  const heroScrollRef = useRef<HTMLDivElement>(null);
 
   const { items: cartItems } = useCart();
   const { isWishlisted, toggleItem: toggleWishlist, items: wishlistItemsList } = useWishlist();
@@ -33,20 +32,8 @@ export default function Home() {
       });
   }, []);
 
-  const handleHeroScroll = () => {
-      if (!heroScrollRef.current) return;
-      const scrollPosition = heroScrollRef.current.scrollLeft;
-      const itemWidth = heroScrollRef.current.offsetWidth;
-      const currentIndex = Math.round(scrollPosition / itemWidth);
-      if (currentIndex !== currentHeroIndex) {
-          setCurrentHeroIndex(currentIndex);
-      }
-  };
-
   const heroList = products.filter(p => p.isFeaturedHero);
   const displayHero = heroList.length > 0 ? heroList : (products.length > 0 ? [products[0]] : []);
-  const safeHeroIndex = displayHero.length > 0 ? currentHeroIndex % displayHero.length : 0;
-  const currentHeroProduct = displayHero[safeHeroIndex];
 
   return (
     <div className="min-h-screen bg-[#faf9f9] font-sans text-slate-800">
@@ -118,33 +105,15 @@ export default function Home() {
         </div>
       </section>
 
-      {/* ── DYNAMIC HIGHLIGHTED SECTION ── */}
-      <section className="px-4 py-4 flex flex-col items-center">
+      {/* ── 3D HERO CAROUSEL ── */}
+      <section className="py-4 flex flex-col items-center overflow-hidden">
         
         {displayHero.length > 0 && (
-          <div className="w-full max-w-sm rounded-[32px] bg-gradient-to-br from-rose-200 to-rose-300 p-1 shadow-[0_20px_40px_-15px_rgba(241,82,134,0.3)] relative isolation-auto mb-8 overflow-hidden">
-            <div 
-               ref={heroScrollRef} 
-               onScroll={handleHeroScroll}
-               className="flex overflow-x-auto snap-x snap-mandatory flex-nowrap hide-scrollbar rounded-[30px] w-full shadow-inner aspect-[4/5] relative"
-            >
-               {displayHero.map((product) => (
-                 <Link 
-                   key={product._id || product.slug} 
-                   href={`/product/${product.slug}`} 
-                   className="w-full h-full flex-shrink-0 snap-center relative"
-                 >
-                   <Image 
-                       src={product.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=800"} 
-                       alt={product.name} 
-                       fill 
-                       className="object-cover" 
-                   />
-                 </Link>
-               ))}
-            </div>
+          <div className="w-full mb-8">
+            <HeroCarousel products={displayHero} />
           </div>
         )}
+
         {/* 4 Perks Grid */}
         <div className="w-full max-w-2xl grid grid-cols-2 sm:grid-cols-4 gap-y-10 gap-x-4 text-center">
           <div className="flex flex-col items-center gap-2">

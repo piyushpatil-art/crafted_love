@@ -146,15 +146,15 @@ export default function ProfilePage() {
                             <div className="flex items-center gap-4">
                                 <div className="w-14 h-14 rounded-2xl overflow-hidden bg-slate-100 flex-shrink-0 relative">
                                     <Image
-                                        src={latestOrder.items?.[0]?.product?.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200"}
-                                        alt={latestOrder.items?.[0]?.product?.name || "Jewelry"}
+                                        src={latestOrder.items?.[0]?.image || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=200"}
+                                        alt={latestOrder.items?.[0]?.name || "Jewelry"}
                                         fill
                                         sizes="56px"
                                         className="object-cover"
                                     />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-bold text-slate-800 truncate">{latestOrder.items?.[0]?.product?.name || "Boutique Item"}</p>
+                                    <p className="text-sm font-bold text-slate-800 truncate">{latestOrder.items?.[0]?.name || "Boutique Item"}</p>
                                     <p className="text-[10px] uppercase font-bold tracking-widest text-[#f15286] mt-0.5">
                                         {latestOrder.status || "Processing"}
                                     </p>
