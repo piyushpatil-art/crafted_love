@@ -28,7 +28,10 @@ export default function ProductsPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState('name');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState<string | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const { addToast } = useToast();
+
+  const productToDelete = products.find((p) => p._id === showDeleteConfirm);
 
   useEffect(() => {
     fetchProducts();
@@ -90,11 +93,22 @@ export default function ProductsPage() {
 
   const handleDelete = async (id: string, name: string) => {
     try {
-      addToast(`Delete functionality for "${name}" coming soon!`);
+      setIsDeleting(true);
+      const res = await fetch(`/api/products/${id}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        throw new Error('Failed to delete product from database');
+      }
+
+      setProducts((prev) => prev.filter((p) => p._id !== id));
+      addToast(`"${name}" deleted successfully!`);
       setShowDeleteConfirm(null);
     } catch (error) {
       console.error('Failed to delete product:', error);
       addToast('Failed to delete product');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -250,19 +264,23 @@ export default function ProductsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-center text-sm space-x-2">
-                      <button className="inline-flex items-center gap-2 text-blue-500 hover:text-blue-700 font-semibold px-3 py-1 rounded hover:bg-blue-50 transition">
-                        <Edit2 size={16} />
-                        <span className="hidden sm:inline">Edit</span>
-                      </button>
-                      <button
-                        onClick={() => setShowDeleteConfirm(product._id)}
-                        className="inline-flex items-center gap-2 text-red-500 hover:text-red-700 font-semibold px-3 py-1 rounded hover:bg-red-50 transition"
-                      >
-                        <Trash2 size={16} />
-                        <span className="hidden sm:inline">Delete</span>
-                      </button>
-                    </td>
+                      <td className="px-6 py-4 text-center text-sm space-x-2">
+                        <Link
+                          href={`/admin/products/edit/${product._id}`}
+                          className="inline-flex items-center gap-2 text-blue-500 hover:text-blue-700 font-semibold px-3 py-1 rounded hover:bg-blue-50 transition"
+                        >
+                          <Edit2 size={16} />
+                          <span className="hidden sm:inline">Edit</span>
+                        </Link>
+                        <button
+                          onClick={() => setShowDeleteConfirm(product._id)}
+                          disabled={isDeleting}
+                          className="inline-flex items-center gap-2 text-red-500 hover:text-red-700 font-semibold px-3 py-1 rounded hover:bg-red-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          <Trash2 size={16} />
+                          <span className="hidden sm:inline">Delete</span>
+                        </button>
+                      </td>
                   </tr>
                 ))}
               </tbody>
@@ -276,25 +294,26 @@ export default function ProductsPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl p-6 max-w-sm w-full">
             <AlertCircle size={32} className="text-red-500 mb-4" />
-            <h3 className="text-xl font-bold text-gray-800 mb-2">Delete Product?</h3>
+            <h3 className="text-xl font-bold text-gray-800 mb-2">Delete {productToDelete?.name || 'Product'}?</h3>
             <p className="text-gray-600 mb-6">
-              This action cannot be undone. Are you sure you want to delete this product?
+              Are you sure you want to delete <strong>{productToDelete?.name || 'this product'}</strong>? This action cannot be undone.
             </p>
             <div className="flex gap-3">
               <button
                 onClick={() => setShowDeleteConfirm(null)}
-                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 transition"
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2 border border-gray-300 rounded-lg font-semibold text-gray-700 hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 Cancel
               </button>
               <button
                 onClick={() => {
-                  const product = filteredProducts.find((p) => p._id === showDeleteConfirm);
-                  handleDelete(showDeleteConfirm, product?.name || 'Product');
+                  handleDelete(showDeleteConfirm, productToDelete?.name || 'Product');
                 }}
-                className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition"
+                disabled={isDeleting}
+                className="flex-1 px-4 py-2 bg-red-500 text-white rounded-lg font-semibold hover:bg-red-600 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               >
-                Delete
+                {isDeleting ? <Loader className="animate-spin w-4 h-4" /> : 'Delete'}
               </button>
             </div>
           </div>

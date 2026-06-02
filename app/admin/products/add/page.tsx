@@ -33,7 +33,7 @@ export default function AddProductPage() {
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        
+
         if (!formData.imageFile) {
             addToast("Please upload an image first!");
             return;
@@ -79,10 +79,10 @@ export default function AddProductPage() {
             }
 
             addToast("Product published successfully!");
-            
+
             // Redirect back to products page after short delay
             setTimeout(() => router.push("/admin/products"), 1000);
-            
+
         } catch (error: any) {
             console.error(error);
             addToast("Error publishing product");
@@ -92,9 +92,9 @@ export default function AddProductPage() {
     };
 
     return (
-        <div className="min-h-screen bg-gray-50 font-sans text-slate-800 pb-20 pt-20 md:pt-8">
+        <div className="min-h-screen bg-gray-50 font-sans text-slate-800 pb-20">
             {/* Header */}
-            <header className="bg-white shadow-sm border-b border-slate-100 sticky top-16 md:top-0 z-30">
+            <header className="bg-white shadow-sm border-b border-slate-100">
                 <div className="max-w-7xl mx-auto px-4 py-6 flex items-center justify-between">
                     <div>
                         <h1 className="text-3xl font-bold text-gray-800">Add New Product</h1>
@@ -106,21 +106,21 @@ export default function AddProductPage() {
 
             <main className="max-w-2xl mx-auto px-5 pt-6">
                 <form onSubmit={handleSubmit} className="space-y-6">
-                    
+
                     {/* Image Upload Area */}
                     <div className="bg-white p-6 rounded-3xl border border-slate-100 shadow-sm flex flex-col items-center justify-center text-center relative overflow-hidden">
-                        <input 
-                            type="file" 
-                            accept="image/*" 
+                        <input
+                            type="file"
+                            accept="image/*"
                             onChange={handleFileChange}
                             className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10"
                         />
                         {formData.imageFile ? (
                             <div className="w-full aspect-square rounded-xl overflow-hidden relative">
-                                <img 
-                                    src={URL.createObjectURL(formData.imageFile)} 
-                                    alt="Preview" 
-                                    className="w-full h-full object-cover" 
+                                <img
+                                    src={URL.createObjectURL(formData.imageFile)}
+                                    alt="Preview"
+                                    className="w-full h-full object-cover"
                                 />
                                 <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity">
                                     <p className="text-white font-bold">Tap to change</p>
@@ -143,8 +143,8 @@ export default function AddProductPage() {
                             <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Product Name</label>
                             <div className="relative">
                                 <PackageSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                <input 
-                                    type="text" 
+                                <input
+                                    type="text"
                                     name="name"
                                     required
                                     value={formData.name}
@@ -160,8 +160,8 @@ export default function AddProductPage() {
                                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Price (₹)</label>
                                 <div className="relative">
                                     <Tag className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                    <input 
-                                        type="number" 
+                                    <input
+                                        type="number"
                                         name="price"
                                         required
                                         min="0"
@@ -175,8 +175,8 @@ export default function AddProductPage() {
                             </div>
                             <div>
                                 <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Stock Qty</label>
-                                <input 
-                                    type="number" 
+                                <input
+                                    type="number"
                                     name="stock"
                                     required
                                     min="0"
@@ -208,7 +208,7 @@ export default function AddProductPage() {
 
                         <div>
                             <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-2">Description</label>
-                            <textarea 
+                            <textarea
                                 name="description"
                                 required
                                 rows={4}
@@ -221,8 +221,8 @@ export default function AddProductPage() {
 
                         <div>
                             <label className="flex items-center gap-3 p-4 border border-slate-100 rounded-xl bg-slate-50 cursor-pointer hover:bg-slate-100 transition-colors">
-                                <input 
-                                    type="checkbox" 
+                                <input
+                                    type="checkbox"
                                     name="isFeaturedHero"
                                     checked={formData.isFeaturedHero}
                                     onChange={(e) => setFormData({ ...formData, isFeaturedHero: e.target.checked })}
@@ -244,8 +244,8 @@ export default function AddProductPage() {
                         </p>
                     </div>
 
-                    <button 
-                        type="submit" 
+                    <button
+                        type="submit"
                         disabled={isSubmitting}
                         className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-2xl flex items-center justify-center gap-2 transition-all shadow-xl hover:shadow-2xl hover:-translate-y-0.5 disabled:opacity-75 disabled:cursor-not-allowed"
                     >
