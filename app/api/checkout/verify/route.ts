@@ -3,12 +3,20 @@ import crypto from "crypto";
 import { auth } from "@/auth";
 import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
+import { checkUserBlockedWithEmail, rejectBlockedUser } from "@/lib/authHelpers";
 
 export async function POST(req: Request) {
     try {
         const session = await auth();
         if (!session?.user?.id) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        // ✅ CHECK IF USER IS BLOCKED
+        const blockedCheck = await checkUserBlockedWithEmail(session.user.email || "");
+        if (blockedCheck.isBlocked) {
+            console.log("🚫 [CHECKOUT] Blocked user attempted to checkout");
+            return rejectBlockedUser();
         }
 
         const { razorpay_order_id, razorpay_payment_id, razorpay_signature, cartItems, shippingAddress, totalAmount } = await req.json();

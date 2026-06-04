@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import Product from "@/models/Product";
 import mongoose from "mongoose";
+import { checkUserBlockedWithEmail, rejectBlockedUser } from "@/lib/authHelpers";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,12 @@ export async function GET() {
         const session = await auth();
         if (!session?.user?.id) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        // ✅ CHECK IF USER IS BLOCKED
+        const blockedCheck = await checkUserBlockedWithEmail(session.user.email || "");
+        if (blockedCheck.isBlocked) {
+            return rejectBlockedUser();
         }
 
         await dbConnect();
@@ -35,6 +42,12 @@ export async function POST(req: Request) {
         const session = await auth();
         if (!session?.user?.id) {
             return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+        }
+
+        // ✅ CHECK IF USER IS BLOCKED
+        const blockedCheck = await checkUserBlockedWithEmail(session.user.email || "");
+        if (blockedCheck.isBlocked) {
+            return rejectBlockedUser();
         }
 
         const { productId, action } = await req.json();

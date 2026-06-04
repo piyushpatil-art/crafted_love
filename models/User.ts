@@ -1,13 +1,24 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
+export interface IAddress {
+    address?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+}
+
 export interface IUser extends Document {
     name: string;
     email: string;
     password?: string;
     image?: string;
+    phone?: string;
+    address?: IAddress;
     role: "user" | "admin";
     wishlist: mongoose.Types.ObjectId[];
     emailVerified?: Date | null;
+    isBlocked: boolean;
     createdAt: Date;
     updatedAt: Date;
 }
@@ -35,6 +46,17 @@ const UserSchema = new Schema<IUser>(
             type: String,
             default: "",
         },
+        phone: {
+            type: String,
+            default: "",
+        },
+        address: {
+            address: { type: String, default: "" },
+            city: { type: String, default: "" },
+            state: { type: String, default: "" },
+            postalCode: { type: String, default: "" },
+            country: { type: String, default: "" },
+        },
         role: {
             type: String,
             enum: ["user", "admin"],
@@ -49,6 +71,10 @@ const UserSchema = new Schema<IUser>(
         emailVerified: {
             type: Date,
             default: null,
+        },
+        isBlocked: {
+            type: Boolean,
+            default: false,
         },
     },
     {

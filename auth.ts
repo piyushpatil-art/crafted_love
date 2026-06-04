@@ -25,10 +25,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 await dbConnect();
 
                 const user = await User.findOne({ email: credentials.email }).select(
-                    "+password"
+                    "+password isBlocked"
                 );
 
+                console.log("🔍 [AUTH-AUTHORIZE] Database query result:", {
+                    email: credentials.email,
+                    userFound: !!user,
+                    isBlocked: user?.isBlocked,
+                });
+
                 if (!user || !user.password) {
+                    console.log("❌ [AUTH-AUTHORIZE] No account found for:", credentials.email);
                     throw new Error("No account found with this email");
                 }
 
@@ -38,8 +45,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 );
 
                 if (!isValid) {
+                    console.log("❌ [AUTH-AUTHORIZE] Invalid password for:", credentials.email);
                     throw new Error("Invalid password");
                 }
+
+                // ✅ CHECK IF USER IS BLOCKED - DENY LOGIN
+                if (user.isBlocked === true) {
+                    console.log("🚫 [AUTH-AUTHORIZE] LOGIN BLOCKED for:", credentials.email);
+                    throw new Error("Your account has been blocked. Please contact support.");
+                }
+
+                console.log("✅ [AUTH-AUTHORIZE] Login passed all checks:", credentials.email);
 
                 return {
                     id: user._id.toString(),
@@ -47,6 +63,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     email: user.email,
                     image: user.image,
                     role: user.role,
+                    isBlocked: user.isBlocked,
                 };
             },
         }),
@@ -57,45 +74,137 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     callbacks: {
         ...authConfig.callbacks,
         async jwt({ token, user, trigger, session }) {
-            if (user && user.email) {
-                await dbConnect();
-                // We always fetch the latest role from the database during token generation
-                // This ensures Google OAuth logins and manual DB edits sync properly when logging back in
-                const dbUser = await User.findOne({ email: user.email }).select("role _id");
-                
-                if (dbUser) {
-                    token.id = dbUser._id.toString();
-                    token.role = dbUser.role || "user";
-                } else {
-                    token.id = user.id;
-                    token.role = (user as { role?: string }).role || "user";
-                }
+            console.log("🔐 [JWT-CALLBACK] Called with:", {
+                hasTrigger: !!trigger,
+                trigger,
+                hasUser: !!user,
+                userId: user?.id,
+                hasToken: !!token,
+                tokenId: token.id,
+            });
 
-                token.name = user.name;
-                token.email = user.email;
-                token.picture = user.image;
+            // When user logs in (user object received from Credentials authorize)
+            if (user && user.id) {
+                console.log("✅ [JWT-CALLBACK] User logged in via Credentials, fetching full data:", {
+                    userId: user.id,
+                    userIsBlocked: user.isBlocked,
+                });
+
+                try {
+                    await dbConnect();
+                    const dbUser = await User.findById(user.id).select("email name role isBlocked");
+                    
+                    if (dbUser) {
+                        token.id = user.id;
+                        token.email = dbUser.email;
+                        token.name = dbUser.name;
+                        token.role = dbUser.role || "user";
+                        token.isBlocked = dbUser.isBlocked || false;
+                        
+                        console.log("✅ [JWT-CALLBACK] Token updated from DB:", {
+                            email: token.email,
+                            role: token.role,
+                            isBlocked: token.isBlocked,
+                        });
+                    } else {
+                        // Fallback if user not found
+                        token.id = user.id;
+                        token.isBlocked = user.isBlocked || false;
+                        console.log("⚠️ [JWT-CALLBACK] User not found in DB, using fallback:", {
+                            id: user.id,
+                            isBlocked: token.isBlocked,
+                        });
+                    }
+                } catch (error) {
+                    console.error("❌ [JWT-CALLBACK] Error fetching user from DB:", error);
+                    token.id = user.id;
+                    token.isBlocked = user.isBlocked || false;
+                }
             }
+
             if (trigger === "update" && session) {
+                console.log("🔄 [JWT-CALLBACK] Session update triggered");
                 token.name = session.name;
                 token.picture = session.image;
             }
+
+            // When token is used after login or refresh, check if user was blocked
+            if (token.id && !user) {
+                try {
+                    await dbConnect();
+                    const freshUser = await User.findById(token.id).select("isBlocked role email");
+
+                    console.log("🔄 [JWT-CALLBACK] Refreshing user data:", {
+                        id: token.id,
+                        freshIsBlocked: freshUser?.isBlocked,
+                        oldIsBlocked: token.isBlocked,
+                    });
+
+                    if (freshUser) {
+                        token.isBlocked = freshUser.isBlocked || false;
+                        token.role = freshUser.role || "user";
+                        if (!token.email) {
+                            token.email = freshUser.email;
+                        }
+                    }
+                } catch (error) {
+                    console.error("❌ [JWT-CALLBACK] Error refreshing from DB:", error);
+                }
+            }
+
+            console.log("📤 [JWT-CALLBACK] Returning token:", {
+                email: token.email,
+                isBlocked: token.isBlocked,
+                role: token.role,
+            });
+
             return token;
         },
 
         async signIn({ user, account }) {
+            console.log("🔑 [SIGNIN-CALLBACK] Called with:", {
+                userEmail: user.email,
+                provider: account?.provider,
+                isGoogle: account?.provider === "google",
+            });
+
             if (account?.provider === "google" && user.email) {
                 await dbConnect();
-                const existingUser = await User.findOne({ email: user.email });
+                const existingUser = await User.findOne({ email: user.email }).select("_id isBlocked");
+                
+                console.log("👤 [SIGNIN-CALLBACK] Google OAuth - Database check:", {
+                    email: user.email,
+                    existingUserFound: !!existingUser,
+                    existingUserIsBlocked: existingUser?.isBlocked,
+                    existingUserIsBlockedType: typeof existingUser?.isBlocked,
+                });
+
+                // ✅ CHECK IF GOOGLE USER IS BLOCKED - DENY LOGIN
+                if (existingUser?.isBlocked === true) {
+                    console.log("🚫 [SIGNIN-CALLBACK] Google OAuth BLOCKED for:", { 
+                        email: user.email, 
+                        name: user.name, 
+                        isBlocked: existingUser.isBlocked 
+                    });
+                    throw new Error("Your account has been blocked. Please contact support.");
+                }
+                
                 if (!existingUser) {
+                    console.log("✅ [SIGNIN-CALLBACK] Creating new Google user:", { email: user.email, name: user.name });
                     await User.create({
                         name: user.name || "User",
                         email: user.email,
                         image: user.image || "",
                         emailVerified: new Date(),
                         role: "user",
+                        isBlocked: false,
                     });
+                } else {
+                    console.log("✅ [SIGNIN-CALLBACK] Existing Google user login:", { email: user.email, name: user.name, isBlocked: existingUser.isBlocked });
                 }
             }
+
+            console.log("✅ [SIGNIN-CALLBACK] Returning true");
             return true;
         },
     },

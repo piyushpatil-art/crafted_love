@@ -5,11 +5,13 @@ declare module 'next-auth' {
     user: {
       id: string;
       role: string;
+      isBlocked: boolean;
     } & DefaultSession['user'];
   }
 
   interface User {
     role: string;
+    isBlocked: boolean;
   }
 }
 
@@ -17,5 +19,6 @@ declare module 'next-auth/jwt' {
   interface JWT {
     id: string;
     role: string;
+    isBlocked: boolean;
   }
 }

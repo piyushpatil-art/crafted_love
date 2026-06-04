@@ -19,6 +19,7 @@ interface Product {
   isFeaturedHero?: boolean;
 }
 
+
 export default function ProductsPage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
