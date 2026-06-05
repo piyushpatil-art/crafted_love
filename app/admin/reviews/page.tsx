@@ -153,13 +153,11 @@ export default function AdminReviewsPage() {
     const totalPages = Math.ceil(reviews.length / itemsPerPage);
 
     return (
-        <AdminPageLayout>
+        <AdminPageLayout
+            title="Reviews & Ratings"
+            subtitle="Manage customer reviews and ratings"
+        >
             <div className="space-y-6">
-                {/* Header */}
-                <div>
-                    <h1 className="text-3xl font-black text-slate-900 mb-2">Reviews & Ratings</h1>
-                    <p className="text-slate-500">Manage customer reviews and ratings</p>
-                </div>
 
                 {/* Stats */}
                 <div className="grid grid-cols-4 gap-4">
@@ -196,7 +194,7 @@ export default function AdminReviewsPage() {
                             placeholder="Search by customer, product, or review text..."
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
-                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#f15286] focus:ring-2 focus:ring-[#f15286]/20 outline-none text-sm"
+                            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-[#f15286] focus:ring-2 focus:ring-[#f15286]/20 outline-none text-sm text-gray-900 placeholder-gray-500"
                         />
                     </div>
 
@@ -205,7 +203,7 @@ export default function AdminReviewsPage() {
                         <select
                             value={ratingFilter}
                             onChange={(e) => setRatingFilter(e.target.value ? parseInt(e.target.value) : "")}
-                            className="px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#f15286] focus:ring-2 focus:ring-[#f15286]/20 outline-none text-sm"
+                            className="px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#f15286] focus:ring-2 focus:ring-[#f15286]/20 outline-none text-sm text-gray-900"
                         >
                             <option value="">All Ratings</option>
                             <option value="5">5 Stars</option>
@@ -218,7 +216,7 @@ export default function AdminReviewsPage() {
                         <select
                             value={visibilityFilter}
                             onChange={(e) => setVisibilityFilter(e.target.value as any)}
-                            className="px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#f15286] focus:ring-2 focus:ring-[#f15286]/20 outline-none text-sm"
+                            className="px-3 py-2.5 rounded-xl border border-slate-200 focus:border-[#f15286] focus:ring-2 focus:ring-[#f15286]/20 outline-none text-sm text-gray-900"
                         >
                             <option value="">All Status</option>
                             <option value="visible">Visible</option>

@@ -132,7 +132,7 @@ export default function AdminSidebar() {
             </div>
             <div className="flex flex-col flex-1 min-w-0">
               <span className="hidden sm:inline leading-tight">
-                Crafted<span className="text-[#f15286]">Love</span>
+                <span className="text-gray-900">Crafted</span><span className="text-[#f15286]">Love</span>
               </span>
               <span className="sm:hidden text-[#f15286] font-bold leading-tight">
                 CL

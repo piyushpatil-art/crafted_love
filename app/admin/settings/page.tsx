@@ -25,7 +25,7 @@ export default function SettingsPage() {
             <input
               type="number"
               placeholder="e.g., 500"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f15286]"
+              className="w-full px-4 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f15286]"
             />
           </div>
 
@@ -34,13 +34,13 @@ export default function SettingsPage() {
             <input
               type="number"
               placeholder="e.g., 18"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f15286]"
+              className="w-full px-4 py-2 text-gray-900 placeholder-gray-500 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f15286]"
             />
           </div>
 
           <div>
             <label className="block text-sm font-semibold text-gray-700 mb-2">Default Currency</label>
-            <select className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f15286]">
+            <select className="w-full px-4 py-2 text-gray-900 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#f15286]">
               <option>INR (₹)</option>
               <option>USD ($)</option>
               <option>EUR (€)</option>

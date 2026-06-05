@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import { BarChart3, Package, Users, ShoppingBag, TrendingUp, AlertCircle } from 'lucide-react';
+import AdminPageLayout from '@/components/AdminPageLayout';
 
 export default function AdminDashboard() {
   const { data: session } = useSession();
@@ -44,32 +45,21 @@ export default function AdminDashboard() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pt-20 md:pt-8">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 shadow-sm sticky top-16 md:top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-800">Dashboard</h1>
-              <p className="text-gray-600 text-sm mt-1">Welcome back, {session?.user?.name}! 👑</p>
-            </div>
+    <AdminPageLayout
+      title="Dashboard"
+      subtitle={`Welcome back, ${session?.user?.name}! 👑`}
+    >
+      {loading ? (
+        <div className="flex items-center justify-center py-20">
+          <div className="text-center">
+            <div className="text-4xl mb-4 animate-pulse">💎</div>
+            <p className="text-gray-600">Loading dashboard...</p>
           </div>
         </div>
-      </header>
-
-      {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <div className="text-center">
-              <div className="text-4xl mb-4 animate-pulse">💎</div>
-              <p className="text-gray-600">Loading dashboard...</p>
-            </div>
-          </div>
-        ) : (
-          <>
-            {/* Stats Grid */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      ) : (
+        <>
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
               {/* Total Products */}
               <div className="bg-white rounded-lg shadow-md p-6 border-l-4 border-[#f15286]">
                 <div className="flex items-center justify-between">
@@ -184,8 +174,7 @@ export default function AdminDashboard() {
             </div>
           </>
         )}
-      </div>
-    </div>
+    </AdminPageLayout>
   );
 }
 
