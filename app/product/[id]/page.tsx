@@ -55,7 +55,9 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
     const router = useRouter();
     
     const [product, setProduct] = useState<any>(null);
+    const [reviews, setReviews] = useState<any>(null);
     const [loading, setLoading] = useState(true);
+    const [reviewsLoading, setReviewsLoading] = useState(true);
 
     const { addItem } = useCart();
     const { toggleItem, isWishlisted } = useWishlist();
@@ -67,6 +69,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
     const [selectedFinish, setSelectedFinish] = useState(0);
 
     useEffect(() => {
+        // Fetch product
         fetch(`/api/products/${id}`)
             .then(res => res.json())
             .then(data => {
@@ -76,6 +79,18 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
             .catch(err => {
                 console.error("Failed to fetch product", err);
                 setLoading(false);
+            });
+
+        // Fetch reviews
+        fetch(`/api/reviews/${id}`)
+            .then(res => res.json())
+            .then(data => {
+                if (data && !data.error) setReviews(data);
+                setReviewsLoading(false);
+            })
+            .catch(err => {
+                console.error("Failed to fetch reviews", err);
+                setReviewsLoading(false);
             });
     }, [id]);
 
@@ -324,59 +339,85 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                 {/* ── CUSTOMER REVIEWS ── */}
                 <section className="mx-4 mt-4 bg-white rounded-3xl p-5 border border-slate-100 shadow-sm">
                     <h2 className="text-base font-bold text-slate-800 mb-5">Customer Reviews</h2>
-                    <div className="flex items-start gap-6 mb-6">
-                        {/* Big average score */}
-                        <div className="flex flex-col items-center">
-                            <p className="text-5xl font-extrabold text-slate-900">{(product.averageRating || 0).toFixed(1)}</p>
-                            <StarRating rating={product.averageRating || 0} size={14} />
-                            <p className="text-xs text-slate-400 mt-1">{product.reviewCount || 0} reviews</p>
+                    
+                    {reviewsLoading ? (
+                        <div className="flex justify-center py-8">
+                            <Loader2 size={24} className="animate-spin text-[#f15286]" />
                         </div>
-                        {/* Breakdown bars */}
-                        <div className="flex-1 flex flex-col gap-2">
-                            {[
-                                { stars: 5, percent: 80 },
-                                { stars: 4, percent: 15 },
-                                { stars: 3, percent: 3 },
-                                { stars: 2, percent: 1 },
-                                { stars: 1, percent: 1 },
-                            ].map((row) => (
-                                <div key={row.stars} className="flex items-center gap-2">
-                                    <span className="text-xs text-slate-500 w-4 text-right">{row.stars}</span>
-                                    <Star size={11} className="text-amber-400 fill-amber-400 flex-shrink-0" />
-                                    <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
-                                        <div
-                                            className="h-full rounded-full bg-[#f15286]"
-                                            style={{ width: `${row.percent}%` }}
-                                        />
-                                    </div>
-                                    <span className="text-xs text-slate-400 w-8 text-right">{row.percent}%</span>
+                    ) : reviews && reviews.reviews && reviews.reviews.length > 0 ? (
+                        <>
+                            <div className="flex items-start gap-6 mb-6">
+                                {/* Big average score */}
+                                <div className="flex flex-col items-center">
+                                    <p className="text-5xl font-extrabold text-slate-900">{reviews.stats.averageRating.toFixed(1)}</p>
+                                    <StarRating rating={reviews.stats.averageRating} size={14} />
+                                    <p className="text-xs text-slate-400 mt-1">{reviews.stats.totalReviews} reviews</p>
                                 </div>
-                            ))}
-                        </div>
-                    </div>
+                                {/* Breakdown bars */}
+                                <div className="flex-1 flex flex-col gap-2">
+                                    {[5, 4, 3, 2, 1].map((stars) => (
+                                        <div key={stars} className="flex items-center gap-2">
+                                            <span className="text-xs text-slate-500 w-4 text-right">{stars}</span>
+                                            <Star size={11} className="text-amber-400 fill-amber-400 flex-shrink-0" />
+                                            <div className="flex-1 bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                                                <div
+                                                    className="h-full rounded-full bg-[#f15286]"
+                                                    style={{ width: `${reviews.stats.distribution[stars]}%` }}
+                                                />
+                                            </div>
+                                            <span className="text-xs text-slate-400 w-8 text-right">{reviews.stats.distribution[stars]}%</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
 
-                    {/* Sample review */}
-                    <div className="border-t border-slate-100 pt-4">
-                        <div className="flex items-center gap-2 mb-2">
-                            <Image
-                                src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=80&auto=format&fit=crop"
-                                alt="Reviewer"
-                                width={32}
-                                height={32}
-                                className="w-8 h-8 rounded-full object-cover"
-                            />
-                            <div>
-                                <p className="text-xs font-bold text-slate-800">Sarah M.</p>
-                                <p className="text-[11px] text-slate-400">Verified Purchase</p>
+                            {/* Customer reviews list */}
+                            <div className="space-y-4 border-t border-slate-100 pt-4">
+                                {reviews.reviews.slice(0, 3).map((review: any, idx: number) => (
+                                    <div key={idx} className={idx !== 0 ? "border-t border-slate-100 pt-4" : ""}>
+                                        <div className="flex items-center gap-2 mb-2">
+                                            {review.user?.image ? (
+                                                <Image
+                                                    src={review.user.image}
+                                                    alt={review.user.name}
+                                                    width={32}
+                                                    height={32}
+                                                    className="w-8 h-8 rounded-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="w-8 h-8 rounded-full bg-[#fdebf0] flex items-center justify-center text-xs font-bold text-[#f15286]">
+                                                    {review.user?.name?.[0]?.toUpperCase() || "U"}
+                                                </div>
+                                            )}
+                                            <div>
+                                                <p className="text-xs font-bold text-slate-800">{review.user?.name || "Anonymous"}</p>
+                                                <p className="text-[11px] text-slate-400">
+                                                    {new Date(review.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                </p>
+                                            </div>
+                                            <div className="ml-auto">
+                                                <StarRating rating={review.rating} size={12} />
+                                            </div>
+                                        </div>
+                                        <p className="text-sm text-slate-500 leading-relaxed">
+                                            {review.comment}
+                                        </p>
+                                    </div>
+                                ))}
                             </div>
-                            <div className="ml-auto">
-                                <StarRating rating={5} size={12} />
-                            </div>
+
+                            {reviews.reviews.length > 3 && (
+                                <p className="text-center text-xs text-slate-400 mt-4 pt-4 border-t border-slate-100">
+                                    Showing 3 of {reviews.reviews.length} reviews
+                                </p>
+                            )}
+                        </>
+                    ) : (
+                        <div className="text-center py-8">
+                            <p className="text-slate-500 text-sm mb-2">No reviews yet</p>
+                            <p className="text-slate-400 text-xs">Be the first to review this product!</p>
                         </div>
-                        <p className="text-sm text-slate-500 leading-relaxed">
-                            "Absolutely stunning! The craftsmanship is exquisite and it arrived beautifully packaged. Will definitely be ordering again."
-                        </p>
-                    </div>
+                    )}
                 </section>
             </div>
 

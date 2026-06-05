@@ -30,6 +30,27 @@ export default function LoginPage() {
         setLoading(true);
 
         try {
+            // ✅ First check if the account is blocked
+            console.log("🔍 Checking if account is blocked:", email);
+            const blockCheckResponse = await fetch("/api/auth/check-blocked", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email }),
+            });
+
+            if (blockCheckResponse.ok) {
+                const blockData = await blockCheckResponse.json();
+                console.log("✅ Block check result:", blockData);
+
+                if (blockData.blocked === true) {
+                    console.log("🚫 Account is blocked, showing user-friendly message");
+                    setError("Your account has been blocked. Please contact support.");
+                    setLoading(false);
+                    return;
+                }
+            }
+
+            // ✅ Account is not blocked, proceed with login
             const result = await signIn("credentials", {
                 email,
                 password,
@@ -37,12 +58,25 @@ export default function LoginPage() {
             });
 
             if (result?.error) {
-                setError(result.error);
+                // Handle auth errors
+                console.log("❌ Sign in error:", result.error);
+                
+                if (result.error === "CredentialsSignin") {
+                    setError("Invalid email or password");
+                } else if (result.error === "Configuration") {
+                    // Configuration errors usually mean server issues
+                    setError("Unable to sign in. Please try again later.");
+                } else {
+                    // Pass through other auth errors
+                    setError(result.error || "Failed to sign in. Please try again.");
+                }
             } else {
+                console.log("✅ Login successful");
                 router.push(callbackUrl);
                 router.refresh();
             }
-        } catch {
+        } catch (error) {
+            console.error("❌ Login error:", error);
             setError("Something went wrong. Please try again.");
         } finally {
             setLoading(false);

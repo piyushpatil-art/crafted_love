@@ -5,6 +5,7 @@ export interface IReview extends Document {
     userId: mongoose.Types.ObjectId;
     rating: number;
     comment: string;
+    visibility: "visible" | "hidden";
     createdAt: Date;
     updatedAt: Date;
 }
@@ -32,6 +33,11 @@ const ReviewSchema = new Schema<IReview>(
             required: [true, "Comment is required"],
             trim: true,
             maxlength: [500, "Comment cannot exceed 500 characters"],
+        },
+        visibility: {
+            type: String,
+            enum: ["visible", "hidden"],
+            default: "visible",
         },
     },
     {

@@ -49,11 +49,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     throw new Error("Invalid password");
                 }
 
-                // ✅ CHECK IF USER IS BLOCKED - DENY LOGIN
-                if (user.isBlocked === true) {
-                    console.log("🚫 [AUTH-AUTHORIZE] LOGIN BLOCKED for:", credentials.email);
-                    throw new Error("Your account has been blocked. Please contact support.");
-                }
+                // ✅ NOTE: Blocked user check moved to signIn callback and custom API
+                // to ensure proper error message handling
 
                 console.log("✅ [AUTH-AUTHORIZE] Login passed all checks:", credentials.email);
 
