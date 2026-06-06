@@ -58,7 +58,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     id: user._id.toString(),
                     name: user.name,
                     email: user.email,
-                    image: user.image,
+                    image: user.profileImage || user.image || "",
+                    profileImage: user.profileImage || "",
                     role: user.role,
                     isBlocked: user.isBlocked,
                 };
@@ -89,7 +90,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
                 try {
                     await dbConnect();
-                    const dbUser = await User.findById(user.id).select("email name role isBlocked");
+                    const dbUser = await User.findById(user.id).select("email name role isBlocked profileImage");
                     
                     if (dbUser) {
                         token.id = user.id;
@@ -97,6 +98,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                         token.name = dbUser.name;
                         token.role = dbUser.role || "user";
                         token.isBlocked = dbUser.isBlocked || false;
+                        token.picture = dbUser.profileImage || "";
                         
                         console.log("✅ [JWT-CALLBACK] Token updated from DB:", {
                             email: token.email,
@@ -129,7 +131,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             if (token.id && !user) {
                 try {
                     await dbConnect();
-                    const freshUser = await User.findById(token.id).select("isBlocked role email");
+                    const freshUser = await User.findById(token.id).select("isBlocked role email profileImage");
 
                     console.log("🔄 [JWT-CALLBACK] Refreshing user data:", {
                         id: token.id,
@@ -140,6 +142,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                     if (freshUser) {
                         token.isBlocked = freshUser.isBlocked || false;
                         token.role = freshUser.role || "user";
+                        token.picture = freshUser.profileImage || "";
                         if (!token.email) {
                             token.email = freshUser.email;
                         }
@@ -203,6 +206,16 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
             console.log("✅ [SIGNIN-CALLBACK] Returning true");
             return true;
+        },
+
+        async session({ session, token }) {
+            if (session.user) {
+                session.user.id = token.id as string;
+                (session.user as any).role = token.role as string;
+                (session.user as any).isBlocked = token.isBlocked as boolean;
+                (session.user as any).profileImage = token.picture as string;
+            }
+            return session;
         },
     },
     secret: process.env.NEXTAUTH_SECRET,

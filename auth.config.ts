@@ -43,7 +43,7 @@ export default {
                 userIsBlockedType: typeof (auth?.user as { isBlocked?: boolean })?.isBlocked,
             });
 
-            const protectedPaths = ["/cart", "/checkout", "/wishlist", "/orders"];
+            const protectedPaths = ["/cart", "/checkout", "/wishlist", "/orders", "/settings", "/addresses"];
             const isProtected = protectedPaths.some((path) =>
                 nextUrl.pathname.startsWith(path)
             );

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useSession, signOut } from "next-auth/react";
 import BottomNav from "../../components/BottomNav";
+import ProfilePhotoUploadModal from "@/components/ProfilePhotoUploadModal";
 import {
     ArrowLeft,
     Settings,
@@ -22,14 +23,15 @@ import {
 const ACCOUNT_SETTINGS = [
     { icon: Heart, label: "My Favorites", href: "/wishlist" },
     { icon: ShoppingBag, label: "My Orders", href: "/orders" },
-    { icon: MapPin, label: "Saved Addresses", href: "#" },
+    { icon: MapPin, label: "Saved Addresses", href: "/addresses" },
     { icon: CreditCard, label: "Payment Methods", href: "#" },
 ];
 
 export default function ProfilePage() {
     const router = useRouter();
-    const { data: session, status } = useSession();
+    const { data: session, status, update } = useSession();
     const [latestOrder, setLatestOrder] = useState<any>(null);
+    const [showUploadModal, setShowUploadModal] = useState(false);
 
     useEffect(() => {
         if (status === "authenticated") {
@@ -55,9 +57,18 @@ export default function ProfilePage() {
                     <h1 className="text-base font-bold tracking-tight text-slate-900">
                         {status === "unauthenticated" ? "Account" : "My Profile"}
                     </h1>
-                    <button className="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-500">
-                        <Settings size={20} strokeWidth={1.8} />
-                    </button>
+                    {status === "authenticated" ? (
+                        <button 
+                            onClick={() => router.push("/settings")}
+                            className="p-2 rounded-full hover:bg-slate-100 transition-colors text-[#f15286]"
+                        >
+                            <Settings size={20} strokeWidth={1.8} />
+                        </button>
+                    ) : (
+                        <button className="p-2 rounded-full hover:bg-slate-100 transition-colors text-slate-500">
+                            <Settings size={20} strokeWidth={1.8} />
+                        </button>
+                    )}
                 </div>
             </header>
 
@@ -105,9 +116,9 @@ export default function ProfilePage() {
                             <div className="flex justify-center mb-4">
                                 <div className="relative">
                                     <div className="w-24 h-24 rounded-full overflow-hidden ring-4 ring-[#fdebf0] relative bg-slate-100 flex items-center justify-center">
-                                        {session.user.image ? (
+                                        {(session.user as any)?.profileImage ? (
                                             <Image
-                                                src={session.user.image}
+                                                src={(session.user as any).profileImage}
                                                 alt={session.user.name || "User"}
                                                 fill
                                                 sizes="96px"
@@ -117,7 +128,10 @@ export default function ProfilePage() {
                                             <UserCircle size={48} className="text-slate-400" strokeWidth={1.5} />
                                         )}
                                     </div>
-                                    <button className="absolute bottom-0 right-0 bg-[#f15286] text-white p-1.5 rounded-full shadow-md hover:bg-[#d83f70] transition-colors">
+                                    <button 
+                                        onClick={() => setShowUploadModal(true)}
+                                        className="absolute bottom-0 right-0 bg-[#f15286] text-white p-1.5 rounded-full shadow-md hover:bg-[#d83f70] transition-colors"
+                                    >
                                         <Camera size={12} />
                                     </button>
                                 </div>
@@ -200,6 +214,14 @@ export default function ProfilePage() {
                     </>
                 )}
             </div>
+
+            {/* Profile Photo Upload Modal */}
+            {showUploadModal && (
+                <ProfilePhotoUploadModal
+                    onClose={() => setShowUploadModal(false)}
+                    onSuccess={() => update()}
+                />
+            )}
 
             {/* Bottom Navigation */}
             <BottomNav />

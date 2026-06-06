@@ -15,9 +15,23 @@ import {
     ShieldCheck,
     CreditCard,
     ChevronRight,
-    Loader2
+    Loader2,
+    Check
 } from "lucide-react";
 import { useToast } from "../context/ToastContext";
+
+interface SavedAddress {
+    _id: string;
+    fullName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2?: string;
+    city: string;
+    state: string;
+    pincode: string;
+    country: string;
+    isDefault: boolean;
+}
 
 export default function CheckoutPage() {
     const router = useRouter();
@@ -26,6 +40,10 @@ export default function CheckoutPage() {
     const { addToast } = useToast();
 
     const [isProcessing, setIsProcessing] = useState(false);
+    const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+    const [loadingAddresses, setLoadingAddresses] = useState(true);
+    const [useNewAddress, setUseNewAddress] = useState(false);
+    const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
     
     // Shipping Address Form State
     const [formData, setFormData] = useState({
@@ -41,11 +59,40 @@ export default function CheckoutPage() {
     const tax = parseFloat((subtotal * 0.07).toFixed(2));
     const total = subtotal + shipping + tax;
 
+    // Fetch saved addresses
     useEffect(() => {
-        if (session?.user?.name && !formData.fullName) {
-            setFormData(prev => ({ ...prev, fullName: session?.user?.name as string }));
+        if (session?.user?.email) {
+            fetchAddresses();
         }
     }, [session]);
+
+    const fetchAddresses = async () => {
+        try {
+            const res = await fetch("/api/user/addresses");
+            const data = await res.json();
+            
+            if (res.ok && data.addresses) {
+                setSavedAddresses(data.addresses);
+                
+                // Auto-select default address if exists
+                const defaultAddr = data.addresses.find((addr: SavedAddress) => addr.isDefault);
+                if (defaultAddr) {
+                    setSelectedAddressId(defaultAddr._id);
+                    setUseNewAddress(false);
+                }
+            }
+        } catch (error) {
+            console.error("Error fetching addresses:", error);
+        } finally {
+            setLoadingAddresses(false);
+        }
+    };
+
+    useEffect(() => {
+        if (session?.user?.name && !formData.fullName && useNewAddress) {
+            setFormData(prev => ({ ...prev, fullName: session?.user?.name as string }));
+        }
+    }, [session, useNewAddress]);
 
     // Ensure the cart isn't empty on load
     useEffect(() => {
@@ -58,12 +105,29 @@ export default function CheckoutPage() {
         setFormData({ ...formData, [e.target.name]: e.target.value });
     };
 
+    const handleSelectAddress = (addressId: string) => {
+        setSelectedAddressId(addressId);
+        setUseNewAddress(false);
+    };
+
     const handleProceedToPayment = async (e: React.FormEvent) => {
         e.preventDefault();
         
-        // Basic validation
-        if (!formData.fullName || !formData.phone || !formData.addressLine || !formData.city || !formData.pinCode) {
-            addToast("Please fill all shipping details.");
+        // Get the address data to use
+        let addressToUse: SavedAddress | typeof formData | null = null;
+
+        if (!useNewAddress && selectedAddressId) {
+            addressToUse = savedAddresses.find(addr => addr._id === selectedAddressId);
+        } else if (useNewAddress) {
+            if (!formData.fullName || !formData.phone || !formData.addressLine || !formData.city || !formData.pinCode) {
+                addToast("Please fill all shipping details.", "error");
+                return;
+            }
+            addressToUse = formData;
+        }
+
+        if (!addressToUse) {
+            addToast("Please select or enter a delivery address.", "error");
             return;
         }
 
@@ -79,12 +143,14 @@ export default function CheckoutPage() {
             const intentData = await intentRes.json();
             
             if (!intentRes.ok) {
+                addToast(intentData.error || "Failed to initialize payment", "error");
+                setIsProcessing(false);
                 throw new Error(intentData.error || "Failed to initialize payment");
             }
 
             // 2. Open Razorpay Gateway
             const options = {
-                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID, // Use environment variable
+                key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
                 amount: intentData.amount,
                 currency: intentData.currency,
                 name: "Crafted Love",
@@ -101,7 +167,7 @@ export default function CheckoutPage() {
                                 razorpay_payment_id: response.razorpay_payment_id,
                                 razorpay_signature: response.razorpay_signature,
                                 cartItems: items,
-                                shippingAddress: formData,
+                                shippingAddress: addressToUse,
                                 totalAmount: total
                             }),
                         });
@@ -110,20 +176,20 @@ export default function CheckoutPage() {
                         if (verifyData.success) {
                             addToast("Payment successful! Order secured.");
                             clearCart();
-                            router.push("/orders"); // Future: Redirect to /orders/success
+                            router.push("/orders");
                         } else {
-                            addToast("Payment verification failed! " + verifyData.error);
+                            addToast("Payment verification failed! " + verifyData.error, "error");
                         }
                     } catch (err) {
                         console.error(err);
-                        addToast("Network drop during verification!");
+                        addToast("Network drop during verification!", "error");
                     } finally {
                         setIsProcessing(false);
                     }
                 },
                 prefill: {
-                    name: formData.fullName,
-                    contact: formData.phone,
+                    name: 'fullName' in addressToUse ? addressToUse.fullName : formData.fullName,
+                    contact: 'phone' in addressToUse ? addressToUse.phone : formData.phone,
                     email: session?.user?.email || "",
                 },
                 modal: {
@@ -138,7 +204,7 @@ export default function CheckoutPage() {
 
             const rzp = new (window as any).Razorpay(options);
             rzp.on('payment.failed', function (response: any){
-                addToast("Payment Failed! " + response.error.description);
+                addToast("Payment Failed! " + response.error.description, "error");
                 setIsProcessing(false);
             });
             rzp.open();
@@ -146,7 +212,7 @@ export default function CheckoutPage() {
         } catch (error) {
             console.error(error);
             setIsProcessing(false);
-            addToast("Error initializing checkout.");
+            addToast("Error initializing checkout.", "error");
         }
     };
 
@@ -219,35 +285,114 @@ export default function CheckoutPage() {
 
                 {/* Shipping Details Form */}
                 <form id="checkout-form" onSubmit={handleProceedToPayment}>
-                    <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 px-1 mt-6">Shipping Details</h2>
+                    <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-3 px-1 mt-6">Delivery Address</h2>
                     
-                    <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
-                        {/* Name */}
-                        <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Full Name</label>
-                            <div className="relative">
-                                <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                <input 
-                                    type="text" 
-                                    name="fullName"
-                                    required
-                                    value={formData.fullName}
-                                    onChange={handleChange}
-                                    className="w-full bg-[#fdfafb] border border-slate-100 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#f15286]/20 focus:border-[#f15286] transition-all"
-                                    placeholder="Enter your name"
-                                />
-                            </div>
-                        </div>
+                    {/* Saved Addresses Section */}
+                    {!loadingAddresses && savedAddresses.length > 0 && (
+                        <div className="mb-4 space-y-2">
+                            {savedAddresses.map((addr) => (
+                                <button
+                                    key={addr._id}
+                                    type="button"
+                                    onClick={() => handleSelectAddress(addr._id)}
+                                    className={`w-full text-left p-4 rounded-2xl border-2 transition-all ${
+                                        selectedAddressId === addr._id && !useNewAddress
+                                            ? "border-[#f15286] bg-[#fdf7f8]"
+                                            : "border-slate-100 bg-white hover:border-slate-200"
+                                    }`}
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="flex-1 min-w-0">
+                                            <div className="flex items-center gap-2 mb-1">
+                                                <p className="font-bold text-slate-900 text-sm">{addr.fullName}</p>
+                                                {addr.isDefault && (
+                                                    <span className="text-[10px] bg-[#f15286] text-white font-bold px-2 py-0.5 rounded-full">DEFAULT</span>
+                                                )}
+                                            </div>
+                                            <p className="text-xs text-slate-600 mb-1">{addr.phone}</p>
+                                            <p className="text-xs text-slate-600">{addr.addressLine1}</p>
+                                            {addr.addressLine2 && (
+                                                <p className="text-xs text-slate-600">{addr.addressLine2}</p>
+                                            )}
+                                            <p className="text-xs text-slate-600">
+                                                {addr.city}, {addr.state} {addr.pincode}
+                                            </p>
+                                        </div>
+                                        <div className={`w-5 h-5 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                                            selectedAddressId === addr._id && !useNewAddress
+                                                ? "border-[#f15286] bg-[#f15286]"
+                                                : "border-slate-300"
+                                        }`}>
+                                            {selectedAddressId === addr._id && !useNewAddress && (
+                                                <Check size={14} className="text-white" strokeWidth={3} />
+                                            )}
+                                        </div>
+                                    </div>
+                                </button>
+                            ))}
 
-                        {/* Phone */}
-                        <div>
-                            <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Phone Number</label>
-                            <div className="relative">
-                                <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-                                <input 
-                                    type="tel" 
-                                    name="phone"
-                                    required
+                            {/* Divider */}
+                            <div className="flex items-center gap-3 my-4">
+                                <div className="flex-1 h-px bg-slate-200"></div>
+                                <span className="text-xs text-slate-400 font-medium">OR</span>
+                                <div className="flex-1 h-px bg-slate-200"></div>
+                            </div>
+
+                            {/* Use New Address Toggle */}
+                            <button
+                                type="button"
+                                onClick={() => setUseNewAddress(true)}
+                                className={`w-full text-left p-4 rounded-2xl border-2 transition-all ${
+                                    useNewAddress
+                                        ? "border-[#f15286] bg-[#fdf7f8]"
+                                        : "border-slate-100 bg-white hover:border-slate-200"
+                                }`}
+                            >
+                                <div className="flex items-center justify-between">
+                                    <p className="font-bold text-slate-900 text-sm">Enter New Address</p>
+                                    <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${
+                                        useNewAddress
+                                            ? "border-[#f15286] bg-[#f15286]"
+                                            : "border-slate-300"
+                                    }`}>
+                                        {useNewAddress && (
+                                            <Check size={14} className="text-white" strokeWidth={3} />
+                                        )}
+                                    </div>
+                                </div>
+                            </button>
+                        </div>
+                    )}
+                    
+                    {/* Address Form (shown when using new address or no saved addresses) */}
+                    {(useNewAddress || loadingAddresses || savedAddresses.length === 0) && (
+                        <div className="bg-white p-5 rounded-3xl border border-slate-100 shadow-sm space-y-4">
+                            {/* Name */}
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Full Name</label>
+                                <div className="relative">
+                                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                                    <input 
+                                        type="text" 
+                                        name="fullName"
+                                        required={useNewAddress || savedAddresses.length === 0}
+                                        value={formData.fullName}
+                                        onChange={handleChange}
+                                        className="w-full bg-[#fdfafb] border border-slate-100 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#f15286]/20 focus:border-[#f15286] transition-all"
+                                        placeholder="Enter your name"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Phone */}
+                            <div>
+                                <label className="block text-xs font-bold text-slate-500 uppercase tracking-widest mb-1.5 ml-1">Phone Number</label>
+                                <div className="relative">
+                                    <Phone className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                                    <input 
+                                        type="tel" 
+                                        name="phone"
+                                        required={useNewAddress || savedAddresses.length === 0}
                                     value={formData.phone}
                                     onChange={handleChange}
                                     className="w-full bg-[#fdfafb] border border-slate-100 rounded-2xl py-3.5 pl-11 pr-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#f15286]/20 focus:border-[#f15286] transition-all"

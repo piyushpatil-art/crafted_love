@@ -33,12 +33,12 @@ export default function OrdersPage() {
                     if (data.error?.includes("not logged in")) {
                         router.push("/login?callbackUrl=/orders");
                     } else {
-                        addToast("Failed to load orders");
+                        addToast("Failed to load orders", "error");
                     }
                 }
             } catch (error) {
                 console.error("Error fetching orders:", error);
-                addToast("Error loading orders");
+                addToast("Error loading orders", "error");
             } finally {
                 setLoading(false);
             }

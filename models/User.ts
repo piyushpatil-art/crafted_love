@@ -1,20 +1,26 @@
 import mongoose, { Schema, Document, Model } from "mongoose";
 
 export interface IAddress {
-    address?: string;
-    city?: string;
-    state?: string;
-    postalCode?: string;
-    country?: string;
+    _id?: mongoose.Types.ObjectId;
+    fullName: string;
+    phone: string;
+    addressLine1: string;
+    addressLine2?: string;
+    city: string;
+    state: string;
+    pincode: string;
+    country: string;
+    isDefault: boolean;
+    createdAt?: Date;
 }
 
 export interface IUser extends Document {
     name: string;
     email: string;
     password?: string;
-    image?: string;
+    profileImage?: string;
     phone?: string;
-    address?: IAddress;
+    addresses: IAddress[];
     role: "user" | "admin";
     wishlist: mongoose.Types.ObjectId[];
     emailVerified?: Date | null;
@@ -42,7 +48,7 @@ const UserSchema = new Schema<IUser>(
             type: String,
             select: false, // don't return password by default
         },
-        image: {
+        profileImage: {
             type: String,
             default: "",
         },
@@ -50,13 +56,59 @@ const UserSchema = new Schema<IUser>(
             type: String,
             default: "",
         },
-        address: {
-            address: { type: String, default: "" },
-            city: { type: String, default: "" },
-            state: { type: String, default: "" },
-            postalCode: { type: String, default: "" },
-            country: { type: String, default: "" },
-        },
+        addresses: [
+            {
+                fullName: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                },
+                phone: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                },
+                addressLine1: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                },
+                addressLine2: {
+                    type: String,
+                    default: "",
+                    trim: true,
+                },
+                city: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                },
+                state: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                },
+                pincode: {
+                    type: String,
+                    required: true,
+                    trim: true,
+                },
+                country: {
+                    type: String,
+                    required: true,
+                    default: "India",
+                    trim: true,
+                },
+                isDefault: {
+                    type: Boolean,
+                    default: false,
+                },
+                createdAt: {
+                    type: Date,
+                    default: Date.now,
+                },
+            },
+        ],
         role: {
             type: String,
             enum: ["user", "admin"],
