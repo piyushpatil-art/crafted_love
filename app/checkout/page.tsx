@@ -117,7 +117,7 @@ export default function CheckoutPage() {
         let addressToUse: SavedAddress | typeof formData | null = null;
 
         if (!useNewAddress && selectedAddressId) {
-            addressToUse = savedAddresses.find(addr => addr._id === selectedAddressId);
+            addressToUse = savedAddresses.find(addr => addr._id === selectedAddressId) || null;
         } else if (useNewAddress) {
             if (!formData.fullName || !formData.phone || !formData.addressLine || !formData.city || !formData.pinCode) {
                 addToast("Please fill all shipping details.", "error");
@@ -461,6 +461,7 @@ export default function CheckoutPage() {
                         </div>
 
                     </div>
+                    )}
                 </form>
 
             </main>

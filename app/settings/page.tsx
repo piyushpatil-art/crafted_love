@@ -9,7 +9,7 @@ import { useToast } from "@/app/context/ToastContext";
 
 export default function SettingsPage() {
     const router = useRouter();
-    const { data: session, status } = useSession();
+    const { data: session, status, update } = useSession();
     const { addToast } = useToast();
 
     const [loading, setLoading] = useState(false);
@@ -67,6 +67,11 @@ export default function SettingsPage() {
                 addToast(data.error || "Failed to update profile", "error");
                 return;
             }
+
+            // Update the session client-side so changes reflect immediately
+            await update({
+                name: profileName.trim(),
+            });
 
             addToast(data.message || "Profile updated successfully");
             setProfileChanges(false);

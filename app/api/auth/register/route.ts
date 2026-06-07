@@ -49,7 +49,7 @@ export async function POST(req: Request) {
                 success: true,
                 message: "Account created successfully!",
                 user: {
-                    id: user._id.toString(),
+                    id: (user._id as any).toString(),
                     name: user.name,
                     email: user.email,
                 },

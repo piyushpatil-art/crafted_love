@@ -55,10 +55,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
                 console.log("✅ [AUTH-AUTHORIZE] Login passed all checks:", credentials.email);
 
                 return {
-                    id: user._id.toString(),
+                    id: (user._id as any).toString(),
                     name: user.name,
                     email: user.email,
-                    image: user.profileImage || user.image || "",
+                    image: user.profileImage || (user as any).image || "",
                     profileImage: user.profileImage || "",
                     role: user.role,
                     isBlocked: user.isBlocked,
