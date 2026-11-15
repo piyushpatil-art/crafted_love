@@ -9,7 +9,9 @@ export async function GET() {
         await dbConnect();
         // Fetch all products, sorted newest first
         const products = await Product.find({}).sort({ createdAt: -1 });
-        return NextResponse.json(products);
+        const totalCount = products.length;
+        const inStockCount = products.filter((p) => p.stock > 0).length;
+        return NextResponse.json({ products, totalCount, inStockCount });
     } catch (error) {
         return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
     }

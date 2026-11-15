@@ -26,9 +26,10 @@ export default function AdminDashboard() {
         fetch('/api/orders'),
       ]);
 
-      const products = await productsRes.json();
+      const productsData = await productsRes.json();
       const orders = await ordersRes.json();
 
+      const products = productsData.products || productsData || [];
       const lowStock = products.filter((p: any) => p.stock < 5).length;
 
       setStats({

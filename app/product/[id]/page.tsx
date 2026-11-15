@@ -18,6 +18,7 @@ import {
     Truck,
     RotateCcw,
     Loader2,
+    PackageX,
 } from "lucide-react";
 
 // Static PRODUCTS dictionary removed in favor of dynamic MongoDB data.
@@ -104,7 +105,7 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
     }
 
     const handleAddToCart = () => {
-        if (!product) return;
+        if (!product || product.stock === 0) return;
         addItem({
             id: product.slug,
             name: product.name,
@@ -116,10 +117,12 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
     };
 
     const handleBuyNow = () => {
-        if (!product) return;
+        if (!product || product.stock === 0) return;
         handleAddToCart();
         router.push("/checkout");
     };
+
+    const isOutOfStock = product ? product.stock === 0 : false;
 
     if (loading) {
         return (
@@ -204,9 +207,19 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                 <div className="px-5 pt-6 pb-4">
                     {/* Badge + Wishlist */}
                     <div className="flex items-center justify-between mb-3">
-                        <span className="text-[#f15286] text-[11px] font-bold tracking-widest uppercase bg-[#fdebf0] px-3 py-1 rounded-full">
-                            {product.badge}
-                        </span>
+                        <div className="flex items-center gap-2">
+                            {isOutOfStock ? (
+                                <span className="text-red-500 text-[11px] font-bold tracking-widest uppercase bg-red-50 px-3 py-1 rounded-full">
+                                    Out of Stock
+                                </span>
+                            ) : (
+                                product.badge && (
+                                    <span className="text-[#f15286] text-[11px] font-bold tracking-widest uppercase bg-[#fdebf0] px-3 py-1 rounded-full">
+                                        {product.badge}
+                                    </span>
+                                )
+                            )}
+                        </div>
                         <button
                             onClick={() => toggleItem({
                                 id: product.slug,
@@ -428,21 +441,28 @@ export default function ProductPage({ params }: { params: Promise<{ id: string }
                         <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider">Price</p>
                         <p className="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight">₹{(product.price || 0).toFixed(2)}</p>
                     </div>
-                    <div className="flex-1 flex items-center gap-1.5 sm:gap-2">
-                        <button
-                            onClick={handleAddToCart}
-                            className="flex-1 flex items-center justify-center gap-1 sm:gap-1.5 font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-[#f15286] bg-[#fdebf0] transition-colors hover:bg-[#fbdde6]"
-                        >
-                            <ShoppingBag size={16} strokeWidth={2.5} className="sm:w-[18px] sm:h-[18px]" />
-                            <span className="truncate">Add to Cart</span>
-                        </button>
-                        <button
-                            onClick={handleBuyNow}
-                            className="flex-1 flex items-center justify-center font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-white transition-all shadow-lg bg-[#f15286] hover:bg-[#d83f70] hover:shadow-xl hover:-translate-y-0.5 truncate"
-                        >
-                            Buy Now
-                        </button>
-                    </div>
+                    {isOutOfStock ? (
+                        <div className="flex-1 flex items-center justify-center gap-2 font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-slate-400 bg-slate-100 cursor-not-allowed">
+                            <PackageX size={18} strokeWidth={2} />
+                            Out of Stock
+                        </div>
+                    ) : (
+                        <div className="flex-1 flex items-center gap-1.5 sm:gap-2">
+                            <button
+                                onClick={handleAddToCart}
+                                className="flex-1 flex items-center justify-center gap-1 sm:gap-1.5 font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-[#f15286] bg-[#fdebf0] transition-colors hover:bg-[#fbdde6]"
+                            >
+                                <ShoppingBag size={16} strokeWidth={2.5} className="sm:w-[18px] sm:h-[18px]" />
+                                <span className="truncate">Add to Cart</span>
+                            </button>
+                            <button
+                                onClick={handleBuyNow}
+                                className="flex-1 flex items-center justify-center font-bold py-3 sm:py-4 rounded-xl sm:rounded-2xl text-[13px] sm:text-base text-white transition-all shadow-lg bg-[#f15286] hover:bg-[#d83f70] hover:shadow-xl hover:-translate-y-0.5 truncate"
+                            >
+                                Buy Now
+                            </button>
+                        </div>
+                    )}
                 </div>
             </div>
         </div>

@@ -6,12 +6,17 @@ import Image from "next/image";
 import { useCart } from "./context/CartContext";
 import { useWishlist } from "./context/WishlistContext";
 import { useToast } from "./context/ToastContext";
-import { ShoppingBag, Heart, User, Search, Star, ArrowRight, Share2, AtSign } from "lucide-react";
+import { ShoppingBag, Heart, User, Search, Star, ArrowRight, Share2, AtSign, PackageX, AlertTriangle, SearchX } from "lucide-react";
 import HeroCarousel from "@/components/HeroCarousel";
 
 export default function Home() {
   const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState(false);
+  const [totalCount, setTotalCount] = useState(0);
+  const [inStockCount, setInStockCount] = useState(0);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
 
   const { items: cartItems } = useCart();
   const { isWishlisted, toggleItem: toggleWishlist, items: wishlistItemsList } = useWishlist();
@@ -21,19 +26,46 @@ export default function Home() {
 
   useEffect(() => {
     fetch("/api/products")
-      .then((res) => res.json())
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to fetch");
+        return res.json();
+      })
       .then((data) => {
-        if (!data.error) setProducts(data);
+        if (data.error) {
+          setFetchError(true);
+        } else {
+          setProducts(data.products || []);
+          setTotalCount(data.totalCount || 0);
+          setInStockCount(data.inStockCount || 0);
+        }
         setLoading(false);
       })
       .catch((err) => {
         console.error("Failed to fetch products:", err);
+        setFetchError(true);
         setLoading(false);
       });
   }, []);
 
   const heroList = products.filter(p => p.isFeaturedHero);
   const displayHero = heroList.length > 0 ? heroList : (products.length > 0 ? [products[0]] : []);
+
+  // Derive categories from products for filter dropdown
+  const categories = [...new Set(products.map((p: any) => p.category).filter(Boolean))];
+
+  // Apply search + category filter
+  const filteredProducts = products.filter((p: any) => {
+    const matchesSearch = searchQuery === "" || 
+      p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.category?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      p.tags?.some((t: string) => t.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesCategory = categoryFilter === "" || p.category === categoryFilter;
+    return matchesSearch && matchesCategory;
+  });
+
+  const isFiltering = searchQuery !== "" || categoryFilter !== "";
+  const isDbEmpty = totalCount === 0;
+  const allOutOfStock = totalCount > 0 && inStockCount === 0;
 
   return (
     <div className="min-h-screen bg-[#faf9f9] font-sans text-slate-800">
@@ -149,17 +181,50 @@ export default function Home() {
 
       {/* ── FEATURED PRODUCTS ARRAY ── */}
       <section id="featured" className="max-w-6xl mx-auto px-4 py-16">
-        <div className="flex items-end justify-between mb-10">
+        <div className="flex items-end justify-between mb-6">
           <div>
             <h2 className="text-3xl font-extrabold text-slate-900 mb-2">Featured Pieces</h2>
             <p className="text-slate-500 font-medium hidden sm:block">Curated selections loved by everyone.</p>
           </div>
-          <Link href="/category/all" className="flex items-center gap-1 text-[#f15286] font-bold text-sm group hover:underline">
-            View All
-            <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
-          </Link>
         </div>
 
+        {/* Search & Filter Bar — only show when products exist */}
+        {!loading && !fetchError && totalCount > 0 && (
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mb-10">
+            <div className="relative flex-1">
+              <Search size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search products..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#f15286]/30 focus:border-[#f15286] transition-all"
+              />
+            </div>
+            {categories.length > 0 && (
+              <select
+                value={categoryFilter}
+                onChange={(e) => setCategoryFilter(e.target.value)}
+                className="px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#f15286]/30 focus:border-[#f15286] transition-all min-w-[160px]"
+              >
+                <option value="">All Categories</option>
+                {categories.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
+              </select>
+            )}
+            {isFiltering && (
+              <button
+                onClick={() => { setSearchQuery(""); setCategoryFilter(""); }}
+                className="px-4 py-3 text-sm font-semibold text-[#f15286] bg-[#fdebf0] rounded-xl hover:bg-[#fbdde6] transition-colors whitespace-nowrap"
+              >
+                Clear Filters
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Loading State */}
         {loading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {[...Array(4)].map((_, i) => (
@@ -170,74 +235,141 @@ export default function Home() {
               </div>
             ))}
           </div>
-        ) : products.length === 0 ? (
+
+        /* Error State */
+        ) : fetchError ? (
           <div className="bg-white rounded-3xl p-16 text-center border border-slate-100 shadow-sm">
-            <span className="text-4xl mb-4 block">✨</span>
-            <h3 className="text-2xl font-bold text-slate-800 mb-2">Our vault is currently closed</h3>
-            <p className="text-slate-500">We are busy forging new breathtaking pieces. Check back very soon!</p>
+            <div className="w-16 h-16 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-5">
+              <AlertTriangle size={28} className="text-red-400" />
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-2">Something went wrong</h3>
+            <p className="text-slate-500 mb-6">We couldn&apos;t load the products right now. Please try again later.</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="bg-[#f15286] text-white font-bold text-sm px-6 py-3 rounded-full hover:bg-[#d83f70] transition-all"
+            >
+              Retry
+            </button>
           </div>
+
+        /* Scenario 1: Empty database — no products added yet */
+        ) : isDbEmpty ? (
+          <div className="bg-white rounded-3xl p-16 text-center border border-slate-100 shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-[#fdebf0] flex items-center justify-center mx-auto mb-5">
+              <span className="text-3xl">✨</span>
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-3">We&apos;re preparing something special!</h3>
+            <p className="text-slate-500 max-w-md mx-auto">Products are currently unavailable. Please check back soon.</p>
+          </div>
+
+        /* Scenario 5: All products exist but all are out of stock */
+        ) : allOutOfStock ? (
+          <div className="bg-white rounded-3xl p-16 text-center border border-slate-100 shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-amber-50 flex items-center justify-center mx-auto mb-5">
+              <PackageX size={28} className="text-amber-500" />
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-3">All products are currently out of stock</h3>
+            <p className="text-slate-500 max-w-md mx-auto">Please check back soon. We&apos;re restocking our collection!</p>
+          </div>
+
+        /* Scenario 3: Filter/search returned no results */
+        ) : isFiltering && filteredProducts.length === 0 ? (
+          <div className="bg-white rounded-3xl p-16 text-center border border-slate-100 shadow-sm">
+            <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto mb-5">
+              <SearchX size={28} className="text-slate-400" />
+            </div>
+            <h3 className="text-2xl font-bold text-slate-800 mb-3">No products found</h3>
+            <p className="text-slate-500 max-w-md mx-auto mb-6">Try another category or search.</p>
+            <button
+              onClick={() => { setSearchQuery(""); setCategoryFilter(""); }}
+              className="bg-[#f15286] text-white font-bold text-sm px-6 py-3 rounded-full hover:bg-[#d83f70] transition-all"
+            >
+              Clear Filters
+            </button>
+          </div>
+
+        /* Scenario 2 & 4: Normal display with out-of-stock badges */
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-6 gap-y-12">
-            {products.map((product) => (
-              <div key={product._id} className="flex flex-col group relative">
-                
-                {/* Image Container */}
-                <Link href={`/product/${product.slug}`} className="w-full aspect-[4/5] bg-slate-100 rounded-3xl mb-4 relative overflow-hidden flex items-center justify-center isolation-auto border border-slate-100">
-                  {product.badge && (
-                    <div className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black tracking-widest uppercase px-3 py-1.5 rounded-full shadow-sm">
-                      {product.badge}
-                    </div>
-                  )}
+            {filteredProducts.map((product) => {
+              const isOutOfStock = product.stock === 0;
+              return (
+                <div key={product._id} className={`flex flex-col group relative ${isOutOfStock ? "opacity-75" : ""}`}>
+                  
+                  {/* Image Container */}
+                  <Link href={`/product/${product.slug}`} className="w-full aspect-[4/5] bg-slate-100 rounded-3xl mb-4 relative overflow-hidden flex items-center justify-center isolation-auto border border-slate-100">
+                    {/* Out of Stock overlay */}
+                    {isOutOfStock && (
+                      <div className="absolute inset-0 z-20 bg-black/30 flex items-center justify-center rounded-3xl">
+                        <span className="bg-white/95 backdrop-blur text-slate-900 text-xs font-black tracking-widest uppercase px-4 py-2 rounded-full shadow-md">
+                          Out of Stock
+                        </span>
+                      </div>
+                    )}
 
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      toggleWishlist({
-                        id: product.slug,
-                        name: product.name,
-                        category: product.category,
-                        price: product.price,
-                        image: product.images?.[0] || "",
-                        rating: product.averageRating,
-                      });
-                      addToast(`Wishlist updated!`);
-                    }}
-                    className={`absolute top-3 right-3 z-10 p-2 rounded-full transition-all duration-300 ${isWishlisted(product.slug)
-                        ? "bg-[#fdebf0] text-[#f15286] scale-110"
-                        : "bg-white/80 backdrop-blur text-slate-400 hover:text-[#f15286] hover:bg-white"
-                      }`}
-                  >
-                    <Heart
-                      size={18}
-                      strokeWidth={2}
-                      fill={isWishlisted(product.slug) ? "#f15286" : "none"}
+                    {product.badge && !isOutOfStock && (
+                      <div className="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur text-slate-900 text-[10px] font-black tracking-widest uppercase px-3 py-1.5 rounded-full shadow-sm">
+                        {product.badge}
+                      </div>
+                    )}
+
+                    <button
+                      onClick={(e) => {
+                        e.preventDefault();
+                        toggleWishlist({
+                          id: product.slug,
+                          name: product.name,
+                          category: product.category,
+                          price: product.price,
+                          image: product.images?.[0] || "",
+                          rating: product.averageRating,
+                        });
+                        addToast(`Wishlist updated!`);
+                      }}
+                      className={`absolute top-3 right-3 z-30 p-2 rounded-full transition-all duration-300 ${isWishlisted(product.slug)
+                          ? "bg-[#fdebf0] text-[#f15286] scale-110"
+                          : "bg-white/80 backdrop-blur text-slate-400 hover:text-[#f15286] hover:bg-white"
+                        }`}
+                    >
+                      <Heart
+                        size={18}
+                        strokeWidth={2}
+                        fill={isWishlisted(product.slug) ? "#f15286" : "none"}
+                      />
+                    </button>
+
+                    <Image
+                      src={product.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=800&auto=format&fit=crop"}
+                      alt={product.name}
+                      fill
+                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                      className="object-cover transform group-hover:scale-[1.03] transition-transform duration-700 ease-in-out"
                     />
-                  </button>
+                  </Link>
 
-                  <Image
-                    src={product.images?.[0] || "https://images.unsplash.com/photo-1611591437281-460bfbe1220a?q=80&w=800&auto=format&fit=crop"}
-                    alt={product.name}
-                    fill
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                    className="object-cover transform group-hover:scale-[1.03] transition-transform duration-700 ease-in-out"
-                  />
-                </Link>
-
-                {/* Details */}
-                <Link href={`/product/${product.slug}`} className="flex flex-col gap-1 px-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-xs uppercase tracking-widest text-[#f15286] font-bold">{product.category}</p>
-                    <div className="flex items-center gap-1 text-xs font-semibold text-slate-600 bg-white shadow-sm border border-slate-100 px-2 py-0.5 rounded-full">
-                      <Star size={10} fill="#f59e0b" className="text-amber-500" />
-                      {(product.averageRating || 0).toFixed(1)}
+                  {/* Details */}
+                  <Link href={`/product/${product.slug}`} className="flex flex-col gap-1 px-1">
+                    <div className="flex items-center justify-between">
+                      <p className="text-xs uppercase tracking-widest text-[#f15286] font-bold">{product.category}</p>
+                      <div className="flex items-center gap-1 text-xs font-semibold text-slate-600 bg-white shadow-sm border border-slate-100 px-2 py-0.5 rounded-full">
+                        <Star size={10} fill="#f59e0b" className="text-amber-500" />
+                        {(product.averageRating || 0).toFixed(1)}
+                      </div>
                     </div>
-                  </div>
-                  <h3 className="font-extrabold text-lg text-slate-900 group-hover:text-[#f15286] transition-colors line-clamp-1">{product.name}</h3>
-                  <p className="font-bold text-slate-500">₹{(product.price || 0).toFixed(2)}</p>
-                </Link>
-                
-              </div>
-            ))}
+                    <h3 className="font-extrabold text-lg text-slate-900 group-hover:text-[#f15286] transition-colors line-clamp-1">{product.name}</h3>
+                    <div className="flex items-center gap-2">
+                      <p className="font-bold text-slate-500">₹{(product.price || 0).toFixed(2)}</p>
+                      {isOutOfStock && (
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-red-500 bg-red-50 px-2 py-0.5 rounded-full">
+                          Out of Stock
+                        </span>
+                      )}
+                    </div>
+                  </Link>
+                  
+                </div>
+              );
+            })}
           </div>
         )}
       </section>

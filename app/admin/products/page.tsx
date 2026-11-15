@@ -47,9 +47,10 @@ export default function ProductsPage() {
       setLoading(true);
       const res = await fetch('/api/products');
       const data = await res.json();
-      setProducts(data || []);
+      const productsList = data.products || data || [];
+      setProducts(productsList);
 
-      const uniqueCategories = [...new Set(data.map((p: Product) => p.category))];
+      const uniqueCategories = [...new Set(productsList.map((p: Product) => p.category))];
       setCategories(uniqueCategories as string[]);
     } catch (error) {
       console.error('Failed to fetch products:', error);
